@@ -10,20 +10,30 @@ const Creds = z.object({ email: z.email(), password: z.string().min(8, "Password
 
 const safeNext = (n: FormDataEntryValue | null) => (typeof n === "string" && n.startsWith("/") && !n.startsWith("//") ? n : "/");
 
-export async function authenticate(_: string | null, form: FormData): Promise<string | null> {
+export type AuthResult = { ok: boolean; message: string } | null;
+
+const fail = (message: string): AuthResult => ({ ok: false, message });
+
+export async function authenticate(_: AuthResult, form: FormData): Promise<AuthResult> {
   const parsed = Creds.safeParse({ email: form.get("email"), password: form.get("password") });
-  if (!parsed.success) return parsed.error.issues[0].message;
+  if (!parsed.success) return fail(parsed.error.issues[0].message);
 
   const supabase = await createClient();
   const mode = form.get("mode");
   if (mode === "signup") {
     const origin = process.env.VERCEL_ENV === "production" ? siteUrl() : ((await headers()).get("origin") ?? siteUrl());
     const { data, error } = await supabase.auth.signUp({ ...parsed.data, options: { emailRedirectTo: `${origin}/` } });
-    if (error) return error.message;
-    if (!data.session) return "Check your email to confirm your account, then sign in.";
+    if (error) return fail(error.message);
+    if (!data.session) {
+      return {
+        ok: true,
+        message: `Almost done. We sent a confirmation link to ${parsed.data.email}. Click it (check spam too), then come back and sign in.`,
+      };
+    }
   } else {
     const { error } = await supabase.auth.signInWithPassword(parsed.data);
-    if (error) return error.message;
+    if (error?.code === "email_not_confirmed") return fail("Please confirm your email first. Click the link we sent you (check spam too).");
+    if (error) return fail(error.code === "invalid_credentials" ? "That email and password don't match. New here? Create an account below." : error.message);
   }
   redirect(safeNext(form.get("next")));
 }

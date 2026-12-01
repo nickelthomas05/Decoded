@@ -5,7 +5,7 @@ import { authenticate } from "./actions";
 
 export function LoginForm({ next }: { next: string }) {
   const [mode, setMode] = useState<"signin" | "signup">("signin");
-  const [message, action, pending] = useActionState(authenticate, null);
+  const [result, action, pending] = useActionState(authenticate, null);
 
   return (
     <form action={action} className="space-y-3">
@@ -26,7 +26,11 @@ export function LoginForm({ next }: { next: string }) {
           className="input mt-1"
         />
       </label>
-      {message && <p className="text-sm text-down">{message}</p>}
+      {result && (
+        <p role="status" className={`text-sm ${result.ok ? "rounded-lg border border-signal/40 bg-signal/10 p-3 text-ink" : "text-down"}`}>
+          {result.message}
+        </p>
+      )}
       <button className="btn btn-primary w-full" disabled={pending}>
         {pending ? "Working…" : mode === "signin" ? "Sign in" : "Create account"}
       </button>
