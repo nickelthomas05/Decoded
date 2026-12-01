@@ -1,0 +1,24 @@
+import { NextResponse } from "next/server";
+import { getViewer } from "@/lib/data";
+import { siteUrl } from "@/lib/site";
+import { ensureCustomer, getStripe } from "@/lib/stripe";
+
+async function portal(req: Request) {
+  const site = siteUrl(req);
+  const viewer = await getViewer();
+  if (!viewer.user) return NextResponse.redirect(`${site}/login?next=/me`, 303);
+  try {
+    const customer = await ensureCustomer(viewer.user.id, viewer.user.email);
+    const session = await getStripe().billingPortal.sessions.create({
+      customer,
+      return_url: `${site}/me`,
+      ...(process.env.STRIPE_PORTAL_CONFIGURATION_ID && { configuration: process.env.STRIPE_PORTAL_CONFIGURATION_ID }),
+    });
+    return NextResponse.redirect(session.url, 303);
+  } catch (err) {
+    console.error("[stripe] portal failed", err);
+    return NextResponse.redirect(`${site}/me?error=portal`, 303);
+  }
+}
+
+export { portal as GET, portal as POST };

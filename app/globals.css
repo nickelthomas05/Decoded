@@ -1,0 +1,99 @@
+@import "tailwindcss";
+
+/* "Decoded" palette: warm paper, deep ink, a calm green signal, and a highlighter yellow for jargon. */
+:root {
+  --paper: #f7f4ec;
+  --card: #fffdf8;
+  --ink: #16202e;
+  --ink-2: #3c4757;
+  --muted: #6b7482;
+  --line: #e4ded0;
+  --signal: #0d8a5f;
+  --signal-soft: #dcf2e8;
+  --hl: #ffe58a;
+  --hl-ink: #4a3b00;
+  --up: #0d8a5f;
+  --down: #c2410c;
+  --chip: #efe9db;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #0f1318;
+    --card: #161b22;
+    --ink: #eef1f5;
+    --ink-2: #c3cad4;
+    --muted: #8a94a3;
+    --line: #262d37;
+    --signal: #3ccf95;
+    --signal-soft: #10342a;
+    --hl: #5c4a0a;
+    --hl-ink: #ffe9a3;
+    --up: #3ccf95;
+    --down: #ff8a5c;
+    --chip: #1f2630;
+  }
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-card: var(--card);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-signal: var(--signal);
+  --color-signal-soft: var(--signal-soft);
+  --color-hl: var(--hl);
+  --color-hl-ink: var(--hl-ink);
+  --color-up: var(--up);
+  --color-down: var(--down);
+  --color-chip: var(--chip);
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-fraunces), ui-serif, Georgia, serif;
+}
+
+html,
+body {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+@layer components {
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 1.25rem;
+  }
+  .chip {
+    @apply inline-flex items-center gap-1 rounded-full bg-chip px-2.5 py-0.5 text-xs font-semibold text-ink-2;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply bg-ink text-paper hover:opacity-90;
+  }
+  .btn-ghost {
+    @apply border border-line bg-card text-ink hover:bg-chip;
+  }
+  .input {
+    @apply w-full rounded-xl border border-line bg-card px-3 py-2 text-sm text-ink outline-none focus:border-signal;
+  }
+  .label {
+    @apply text-xs font-semibold uppercase tracking-wide text-muted;
+  }
+  .term {
+    @apply cursor-help rounded-sm px-0.5 font-medium;
+    background: linear-gradient(transparent 55%, var(--hl) 55%);
+    color: inherit;
+  }
+  .term:hover,
+  .term[aria-expanded="true"] {
+    background: var(--hl);
+    color: var(--hl-ink);
+  }
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+}
