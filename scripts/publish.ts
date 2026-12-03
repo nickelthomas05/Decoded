@@ -1,6 +1,6 @@
 // Step 3 of the daily briefing: validate briefing.json and save it to Supabase.
 // Usage: npm run briefing:publish [-- --dry-run] [-- --date YYYY-MM-DD]
-import { readFileSync } from "node:fs";
+import { appendFileSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { feedDate } from "../lib/dates";
 import type { RawNews } from "../lib/news";
@@ -50,7 +50,14 @@ async function main() {
   let saved = 0;
   for (const s of parsed.data.stories) {
     const { url, importance, ...decoded } = s;
-    await saveStory(db, date, byUrl.get(url)!, importance, decoded);
+    const source = byUrl.get(url)!;
+    await saveStory(db, date, source, importance, decoded);
+    // Keep the source text next to what we wrote, so `npm run validate` can compare them later.
+    // candidates.json and briefing.json are overwritten by each run; this log is not.
+    appendFileSync(
+      path.join(dir, "published.jsonl"),
+      JSON.stringify({ url, source: source.source, headline: source.headline, summary: source.summary, importance, ...decoded }) + "\n",
+    );
     saved++;
   }
   console.log(JSON.stringify({ date, saved }));

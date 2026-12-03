@@ -1,0 +1,270 @@
+{
+  "summary": {
+    "generatedAt": "2026-12-03T04:27:29.679Z",
+    "storiesCompared": 13,
+    "dates": [
+      "2026-12-01",
+      "2026-12-02"
+    ],
+    "grade": {
+      "sourceMean": 9.6,
+      "simpleMean": 6.7,
+      "detailedMean": 7.9,
+      "sourceMedian": 10,
+      "simpleMedian": 6.6,
+      "simpleLowerThanSource": 11
+    },
+    "ease": {
+      "sourceMean": 50.9,
+      "simpleMean": 72.1
+    },
+    "wordsPerSentence": {
+      "source": 13.9,
+      "simple": 13.9
+    },
+    "termsExplained": {
+      "total": 43,
+      "perStory": 3.3
+    },
+    "quiz": {
+      "questions": 26,
+      "answerPositions": [
+        6,
+        10,
+        6,
+        4
+      ]
+    },
+    "numbersCheck": {
+      "storiesClean": 12,
+      "flagged": [
+        {
+          "headline": "Volvo Cars sold 17% fewer cars from September to November as demand weakened in China and the US.",
+          "numbers": [
+            "100",
+            "83"
+          ]
+        }
+      ]
+    },
+    "headlines": {
+      "n": 48,
+      "original": 8.4,
+      "plain": 9.3,
+      "easier": 20
+    }
+  },
+  "stories": [
+    {
+      "date": "2026-12-01",
+      "source": "Reuters",
+      "headline": "Records from a company called Megaspeed show $13 billion in Nvidia deals with a unit of Alibaba and a supplier linked to Inspur.",
+      "sourceGrade": 13.5,
+      "simpleGrade": 8.3,
+      "detailedGrade": 8.3,
+      "sourceEase": 26.7,
+      "simpleEase": 62.7,
+      "sourceWordsPerSentence": 16,
+      "simpleWordsPerSentence": 15.4,
+      "termsExplained": 4,
+      "whyItMatters": 3,
+      "quizQuestions": 2,
+      "numbersToCheck": []
+    },
+    {
+      "date": "2026-12-01",
+      "source": "Reuters",
+      "headline": "China's factories kept growing in November, but at the slowest pace in three months, according to a private survey.",
+      "sourceGrade": 10.1,
+      "simpleGrade": 5.6,
+      "detailedGrade": 7.3,
+      "sourceEase": 47.6,
+      "simpleEase": 76.1,
+      "sourceWordsPerSentence": 14,
+      "simpleWordsPerSentence": 11.8,
+      "termsExplained": 3,
+      "whyItMatters": 3,
+      "quizQuestions": 2,
+      "numbersToCheck": []
+    },
+    {
+      "date": "2026-12-01",
+      "source": "Reuters",
+      "headline": "Gold prices won back earlier losses as the US dollar stopped rising, with traders waiting for new US jobs data.",
+      "sourceGrade": 6.7,
+      "simpleGrade": 5,
+      "detailedGrade": 5.7,
+      "sourceEase": 70,
+      "simpleEase": 81.3,
+      "sourceWordsPerSentence": 13,
+      "simpleWordsPerSentence": 12.5,
+      "termsExplained": 4,
+      "whyItMatters": 3,
+      "quizQuestions": 2,
+      "numbersToCheck": []
+    },
+    {
+      "date": "2026-12-01",
+      "source": "Reuters",
+      "headline": "The European Central Bank says banks in the euro zone may not have felt the worst effects of the oil shock yet.",
+      "sourceGrade": 3.6,
+      "simpleGrade": 5,
+      "detailedGrade": 6.2,
+      "sourceEase": 95.7,
+      "simpleEase": 82.1,
+      "sourceWordsPerSentence": 15,
+      "simpleWordsPerSentence": 12.7,
+      "termsExplained": 4,
+      "whyItMatters": 3,
+      "quizQuestions": 2,
+      "numbersToCheck": []
+    },
+    {
+      "date": "2026-12-01",
+      "source": "Reuters",
+      "headline": "Most stock markets in the Gulf region fell after naval attacks and fighting between Saudi Arabia and the Houthis.",
+      "sourceGrade": 8,
+      "simpleGrade": 6,
+      "detailedGrade": 7.2,
+      "sourceEase": 57.2,
+      "simpleEase": 74.7,
+      "sourceWordsPerSentence": 11,
+      "simpleWordsPerSentence": 12.7,
+      "termsExplained": 4,
+      "whyItMatters": 3,
+      "quizQuestions": 2,
+      "numbersToCheck": []
+    },
+    {
+      "date": "2026-12-01",
+      "source": "Reuters",
+      "headline": "Canada found a computer break-in that used artificial intelligence and may take some government websites offline.",
+      "sourceGrade": 12.7,
+      "simpleGrade": 8,
+      "detailedGrade": 8.7,
+      "sourceEase": 25.5,
+      "simpleEase": 61.5,
+      "sourceWordsPerSentence": 12,
+      "simpleWordsPerSentence": 13.3,
+      "termsExplained": 4,
+      "whyItMatters": 3,
+      "quizQuestions": 2,
+      "numbersToCheck": []
+    },
+    {
+      "date": "2026-12-01",
+      "source": "Reuters",
+      "headline": "The company L3Harris says equipment that did not work together properly caused a ground stop in the United States.",
+      "sourceGrade": 10.2,
+      "simpleGrade": 6.4,
+      "detailedGrade": 8.9,
+      "sourceEase": 41.9,
+      "simpleEase": 72.8,
+      "sourceWordsPerSentence": 11,
+      "simpleWordsPerSentence": 13.1,
+      "termsExplained": 3,
+      "whyItMatters": 3,
+      "quizQuestions": 2,
+      "numbersToCheck": []
+    },
+    {
+      "date": "2026-12-02",
+      "source": "Reuters",
+      "headline": "Iran warned it would destroy energy facilities across the region if its own energy sites are attacked.",
+      "sourceGrade": 14.3,
+      "simpleGrade": 7.3,
+      "detailedGrade": 8.2,
+      "sourceEase": 17.4,
+      "simpleEase": 67.8,
+      "sourceWordsPerSentence": 14,
+      "simpleWordsPerSentence": 13.9,
+      "termsExplained": 3,
+      "whyItMatters": 3,
+      "quizQuestions": 2,
+      "numbersToCheck": []
+    },
+    {
+      "date": "2026-12-02",
+      "source": "Reuters",
+      "headline": "A tanker carrying liquefied natural gas was hit by a projectile in the Strait of Hormuz, a UK maritime agency said.",
+      "sourceGrade": 7.8,
+      "simpleGrade": 6.3,
+      "detailedGrade": 8.7,
+      "sourceEase": 60.7,
+      "simpleEase": 75.6,
+      "sourceWordsPerSentence": 12,
+      "simpleWordsPerSentence": 14.5,
+      "termsExplained": 3,
+      "whyItMatters": 3,
+      "quizQuestions": 2,
+      "numbersToCheck": []
+    },
+    {
+      "date": "2026-12-02",
+      "source": "Reuters",
+      "headline": "The US Treasury is moving to block the UAE branches of a Pakistani bank over transactions linked to Iran.",
+      "sourceGrade": 11.9,
+      "simpleGrade": 7.2,
+      "detailedGrade": 7.8,
+      "sourceEase": 40.3,
+      "simpleEase": 69.6,
+      "sourceWordsPerSentence": 17,
+      "simpleWordsPerSentence": 14.9,
+      "termsExplained": 3,
+      "whyItMatters": 3,
+      "quizQuestions": 2,
+      "numbersToCheck": []
+    },
+    {
+      "date": "2026-12-02",
+      "source": "Reuters",
+      "headline": "Volvo Cars sold 17% fewer cars from September to November as demand weakened in China and the US.",
+      "sourceGrade": 9.4,
+      "simpleGrade": 6.6,
+      "detailedGrade": 8.3,
+      "sourceEase": 50.5,
+      "simpleEase": 72.4,
+      "sourceWordsPerSentence": 13,
+      "simpleWordsPerSentence": 14,
+      "termsExplained": 2,
+      "whyItMatters": 3,
+      "quizQuestions": 2,
+      "numbersToCheck": [
+        "100",
+        "83"
+      ]
+    },
+    {
+      "date": "2026-12-02",
+      "source": "CNBC",
+      "headline": "Allegiant Air will add Amazon Leo Wi-Fi, making it the last major US airline to choose an in-flight internet provider.",
+      "sourceGrade": 10,
+      "simpleGrade": 7.9,
+      "detailedGrade": 9.4,
+      "sourceEase": 60.6,
+      "simpleEase": 67.5,
+      "sourceWordsPerSentence": 21,
+      "simpleWordsPerSentence": 16.2,
+      "termsExplained": 2,
+      "whyItMatters": 3,
+      "quizQuestions": 2,
+      "numbersToCheck": []
+    },
+    {
+      "date": "2026-12-02",
+      "source": "Reuters",
+      "headline": "HSBC has started letting its credit card customers in India pay with Apple Pay.",
+      "sourceGrade": 6.8,
+      "simpleGrade": 6.9,
+      "detailedGrade": 8.1,
+      "sourceEase": 67.8,
+      "simpleEase": 73.6,
+      "sourceWordsPerSentence": 12,
+      "simpleWordsPerSentence": 15.9,
+      "termsExplained": 4,
+      "whyItMatters": 3,
+      "quizQuestions": 2,
+      "numbersToCheck": []
+    }
+  ]
+}

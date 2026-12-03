@@ -14,6 +14,7 @@
     "typecheck": "tsc --noEmit",
     "briefing:fetch": "tsx --env-file=.env.local scripts/fetch-news.ts",
     "briefing:publish": "tsx --env-file=.env.local scripts/publish.ts",
+    "validate": "tsx --env-file=.env.local scripts/validate.ts",
     "stripe:setup": "tsx --env-file=.env.local scripts/stripe-setup.ts"
   },
   "dependencies": {
