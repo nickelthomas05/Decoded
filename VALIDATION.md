@@ -24,7 +24,7 @@ To refresh them before the presentation, run `npm run validate` again; every bri
 | Reading ease (0–100, higher is easier) | 50.9 ("fairly difficult") | 72.1 ("fairly easy") | |
 
 - The Simple version scored easier than its source in **11 of 13** stories (85%).
-- A grade of 6.7 sits inside our 12-to-24 target audience: a 12-year-old is in about 6th or 7th grade.
+- A grade of 6.7 sits inside our 13-to-24 target audience: a 13-year-old is in about 7th or 8th grade, so the Simple version is readable for our youngest readers.
 - The Detailed version (Plus) is a little harder, at grade 7.9, but still easier than the source. That matches its purpose: more depth for older readers.
 
 **Interpretation.** Average sentence length is the same (13.9 words) in both. The gain comes from **shorter, everyday words**: "interest rate hike" explained in plain terms instead of "monetary tightening." That is the jargon problem Decoded set out to solve.
@@ -69,7 +69,7 @@ To refresh them before the presentation, run `npm run validate` again; every bri
 - **To scale:** move the story-writing job from a PC to a cloud scheduler with the Claude API, so updates never depend on one computer. Supabase and Vercel scale to thousands of users without code changes.
 
 ### Regulatory and legal
-- **Children's privacy (COPPA).** The target audience starts at 12, but US law requires parental consent before collecting personal data from children under 13. Reading needs no account. For accounts, the fix is to set the minimum age at 13, or to add parental consent.
+- **Children's privacy (COPPA).** US law requires parental consent before collecting personal data from children under 13. Decoded avoids this by design: the audience is 13 and up, and sign-up requires confirming you are 13 or older. Reading needs no account at all.
 - **Not financial advice.** Decoded explains news. It never tells anyone to buy, sell or hold, and every page says "Educational content, not financial advice." General, impersonal news like this is not regulated as investment advice.
 - **Copyright.** Decoded never copies articles. It uses only the headline and short summary the news API provides, writes an original explanation, and links to the original on every story.
 - **Payments.** Card details are entered on Stripe's own checkout page and never touch Decoded's servers, so Stripe handles card-security compliance (PCI).

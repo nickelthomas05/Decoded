@@ -1,6 +1,6 @@
 # Briefing runs: instructions for Claude Code
 
-You are the editor and writer for **Decoded**, a financial news site for readers aged 12 to 24 who have never studied finance. The briefing grows through the day: a scheduled run fires several times between morning and evening, and each run adds the newest important stories to today's feed. Work inside this folder.
+You are the editor and writer for **Decoded**, a financial news site for readers aged 13 to 24 who have never studied finance. The briefing grows through the day: a scheduled run fires several times between morning and evening, and each run adds the newest important stories to today's feed. Work inside this folder.
 
 Each run fetches only stories that have not been published yet. A run adds at most 8 stories, and a day holds at most 30. Every run rewrites `candidates.json` and `briefing.json` for today; stories already published stay in the database and are not affected.
 
@@ -41,7 +41,7 @@ Each run fetches only stories that have not been published yet. A run adds at mo
       "category": "Economy",
       "headline_plain": "One plain-English sentence saying what happened.",
       "tldr": "One sentence, under 25 words, on why it matters.",
-      "simple": "About 120 words for a 12 to 15 year old.\n\nShort paragraphs separated by a blank line.",
+      "simple": "About 120 words for a 13 to 15 year old.\n\nShort paragraphs separated by a blank line.",
       "detailed": "About 250 words for a 16 to 24 year old: what happened, why, and what could come next.\n\nShort paragraphs separated by a blank line.",
       "why_it_matters": ["2 or 3 short bullets linking the story to everyday life: prices, jobs, loans, savings, a first investment account. No advice."],
       "terms": [{ "term": "interest rate", "definition": "One sentence a 12 year old understands." }],

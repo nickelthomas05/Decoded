@@ -21,6 +21,8 @@ export async function authenticate(_: AuthResult, form: FormData): Promise<AuthR
   const supabase = await createClient();
   const mode = form.get("mode");
   if (mode === "signup") {
+    // Decoded is for readers 13 and up, so no account is ever opened for a child under 13 (COPPA).
+    if (form.get("age13") !== "on") return fail("You must be 13 or older to create an account. You can still read every story without one.");
     const origin = process.env.VERCEL_ENV === "production" ? siteUrl() : ((await headers()).get("origin") ?? siteUrl());
     const { data, error } = await supabase.auth.signUp({ ...parsed.data, options: { emailRedirectTo: `${origin}/` } });
     if (error) return fail(error.message);

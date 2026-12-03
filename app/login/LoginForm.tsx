@@ -26,6 +26,12 @@ export function LoginForm({ next }: { next: string }) {
           className="input mt-1"
         />
       </label>
+      {mode === "signup" && (
+        <label className="flex items-start gap-2 text-sm text-ink-2">
+          <input name="age13" type="checkbox" required className="mt-1" />
+          <span>I am 13 or older.</span>
+        </label>
+      )}
       {result && (
         <p role="status" className={`text-sm ${result.ok ? "rounded-lg border border-signal/40 bg-signal/10 p-3 text-ink" : "text-down"}`}>
           {result.message}

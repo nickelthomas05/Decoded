@@ -1,6 +1,6 @@
 # Decoded: Finance news, translated
 
-Decoded is a daily briefing of the biggest financial stories, rewritten in plain English for readers aged 12 to 24. It has these features:
+Decoded is a daily briefing of the biggest financial stories, rewritten in plain English for readers aged 13 to 24. It has these features:
 - Highlighted terms you can tap for a definition
 - A "Why it matters to you" section on each story
 - A Simple or Detailed reading level
