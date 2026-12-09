@@ -16,9 +16,10 @@ const base = { dateLabel: "Tuesday, December 8", siteUrl: "https://decoded.examp
 
 describe("daily email", () => {
   it("picks the biggest stories, capped", () => {
-    const picked = pickEmailStories([1, 5, 3, 4, 2, 5, 1].map((imp, i) => story(`s${i}`, imp)));
+    const imps = [1, 5, 3, 4, 2, 5, 1, 3, 2, 4, 1, 3, 2, 1];
+    const picked = pickEmailStories(imps.map((imp, i) => story(`s${i}`, imp)));
     expect(picked).toHaveLength(EMAIL_STORIES);
-    expect(picked.map((s) => s.importance)).toEqual([5, 5, 4, 3, 2]);
+    expect(picked.map((s) => s.importance)).toEqual([...imps].sort((a, b) => b - a).slice(0, EMAIL_STORIES));
   });
   it("leads the subject with the top headline and counts the rest", () => {
     expect(briefingSubject([story("a", 5, "The Fed held rates steady"), story("b", 3)])).toBe("The Fed held rates steady (+1 more)");
@@ -33,6 +34,17 @@ describe("daily email", () => {
     const { html, text } = renderBriefingEmail({ ...base, stories: [story("a", 5)] });
     expect(html).toContain(base.unsubscribeUrl);
     expect(text).toContain(base.unsubscribeUrl);
+  });
+  it("is a quick scan: headline and a short summary, no long sections", () => {
+    const { html, text } = renderBriefingEmail({ ...base, stories: [story("a", 5)] });
+    expect(html).toContain("Headline a");
+    expect(html).toContain("Summary a");
+    expect(html).not.toContain("Matters a");
+    expect(text).not.toContain("Why it matters");
+  });
+  it("links to the rest of the day's stories when the email doesn't show them all", () => {
+    expect(renderBriefingEmail({ ...base, totalToday: 25, stories: [story("a", 5)] }).html).toContain("See all 25 of today");
+    expect(renderBriefingEmail({ ...base, totalToday: 1, stories: [story("a", 5)] }).html).not.toContain("See all");
   });
   it("mentions the streak when there is one, and the postal address when set", () => {
     const { html, text } = renderBriefingEmail({ ...base, streak: 6, postalAddress: "PO Box 1, Fargo, ND", stories: [story("a", 5)] });

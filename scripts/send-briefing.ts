@@ -1,6 +1,7 @@
 /**
  * npm run email:send      Send today's briefing to everyone who turned the email on (once per person per day).
  * npm run email:preview   Write the email to email-preview.html without sending anything.
+ * npm run email:test      Send one sample to EMAIL_TEST_TO (or the contact email). Doesn't touch subscribers.
  *
  * Runs on this PC after the briefing is published. Safe to run on every scheduled run:
  * it skips anyone who already got today's email, and does nothing until there are enough stories.
@@ -12,6 +13,7 @@ import { pickEmailStories, renderBriefingEmail } from "../lib/email";
 import { scriptAdminClient } from "../lib/store";
 
 const PREVIEW = process.argv.includes("--preview");
+const TEST = process.argv.includes("--test");
 const MIN_STORIES = 3;
 const SITE = (process.env.EMAIL_SITE_URL || "https://decoded-phi.vercel.app").replace(/\/$/, "");
 const TEST_SENDER = "Decoded <onboarding@resend.dev>";
@@ -34,13 +36,26 @@ async function main() {
   const stories = pickEmailStories((rows ?? []) as { id: string; category: string; importance: number; headline_plain: string; tldr: string; why_it_matters: string[]; source: string; published_at: string }[]);
 
   if (PREVIEW) {
-    const { subject, html } = renderBriefingEmail({ stories, dateLabel: prettyDate(date), siteUrl: SITE, unsubscribeUrl: `${SITE}/api/email/unsubscribe?token=preview`, streak: 4, postalAddress: POSTAL });
+    const { subject, html } = renderBriefingEmail({ stories, totalToday: rows?.length ?? stories.length, dateLabel: prettyDate(date), siteUrl: SITE, unsubscribeUrl: `${SITE}/api/email/unsubscribe?token=preview`, streak: 4, postalAddress: POSTAL });
     const out = path.resolve("email-preview.html");
     writeFileSync(out, html);
     return console.log(`Subject: ${subject}\nPreview written to ${out}`);
   }
 
   if (!RESEND_KEY) return console.log("Email not set up yet (no RESEND_API_KEY in .env.local). Skipping.");
+
+  if (TEST) {
+    const to = process.env.EMAIL_TEST_TO || process.env.NEXT_PUBLIC_CONTACT_EMAIL;
+    if (!to) return console.log("Set EMAIL_TEST_TO in .env.local to choose where the test goes.");
+    const email = renderBriefingEmail({ stories, totalToday: rows?.length ?? stories.length, dateLabel: prettyDate(date), siteUrl: SITE, unsubscribeUrl: `${SITE}/api/email/unsubscribe?token=test`, streak: 4, postalAddress: POSTAL });
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${RESEND_KEY}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ from: FROM, to, subject: `[Test] ${email.subject}`, html: email.html, text: email.text }),
+    });
+    const body = (await res.json().catch(() => ({}))) as { id?: string; message?: string };
+    return console.log(res.ok ? `Test email sent to ${to}. Check that inbox (and Spam).` : `Resend said no (${res.status}): ${body.message ?? "unknown error"}`);
+  }
   if (stories.length < MIN_STORIES) return console.log(`Only ${stories.length} stories for ${date} so far. Waiting for more before emailing.`);
   if (FROM !== TEST_SENDER && !POSTAL) {
     return console.log("Set EMAIL_POSTAL_ADDRESS in .env.local before sending from your own domain (US anti-spam law requires it). Skipping.");
@@ -61,7 +76,7 @@ async function main() {
     const to = u?.user?.email;
     if (!to) continue;
     const unsubscribeUrl = `${SITE}/api/email/unsubscribe?token=${sub.email_token}`;
-    const email = renderBriefingEmail({ stories, dateLabel: prettyDate(date), siteUrl: SITE, unsubscribeUrl, streak: (sub.current_streak as number) ?? 0, postalAddress: POSTAL });
+    const email = renderBriefingEmail({ stories, totalToday: rows?.length ?? stories.length, dateLabel: prettyDate(date), siteUrl: SITE, unsubscribeUrl, streak: (sub.current_streak as number) ?? 0, postalAddress: POSTAL });
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${RESEND_KEY}`, "Content-Type": "application/json" },

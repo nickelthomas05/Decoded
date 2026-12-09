@@ -22,11 +22,13 @@ export type Story = {
   simple: string;
   why_it_matters: string[];
   created_at: string;
+  audio_url?: string | null;
+  audio_seconds?: number | null;
 };
 
 /** Every column browsers may read. `detailed` is a Plus perk, fetched separately through story_detailed(). */
 const STORY_COLUMNS =
-  "id, feed_date, source, source_url, original_headline, published_at, category, importance, headline_plain, tldr, simple, why_it_matters, created_at";
+  "id, feed_date, source, source_url, original_headline, published_at, category, importance, headline_plain, tldr, simple, why_it_matters, created_at, audio_url, audio_seconds";
 
 export type Level = "simple" | "detailed";
 export const LEVEL_COOKIE = "level";

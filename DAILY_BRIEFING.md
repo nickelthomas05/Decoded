@@ -20,7 +20,8 @@ Each run fetches only stories that have not been published yet. A run adds at mo
 4. **Write** `briefings/<date>/briefing.json` in the format below.
 5. **Validate** with `npm run briefing:publish -- --dry-run`. Fix whatever it reports and run it again until it passes.
 6. **Publish** with `npm run briefing:publish`. Report how many stories were saved, with their plain headlines, and how many the day now holds.
-7. **Email** with `npm run email:send`, even if you published nothing this run. It sends the daily email once per reader per day and skips on its own when email isn't set up or there aren't enough stories yet. Report the line it prints; a "Skipping" message is normal, not an error.
+7. **Narrate** with `npm run audio:generate`, even if you published nothing this run. It records new stories with the open-source voice on this PC (about a minute each, up to 12 per run) and picks up any it missed last time. Report the line it prints.
+8. **Email** with `npm run email:send`, even if you published nothing this run. It sends the daily email once per reader per day and skips on its own when email isn't set up or there aren't enough stories yet. Report the line it prints; a "Skipping" message is normal, not an error.
 
 ## Voice (follow strictly)
 

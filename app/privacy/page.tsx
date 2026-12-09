@@ -93,8 +93,9 @@ export default function Privacy() {
       </Section>
 
       <Section title="The Listen button">
-        When you tap Listen, your browser or device reads the story aloud using its own built-in voices. Some browsers, like Chrome, send the story text
-        to their maker&apos;s servers to create the voice. Only the public story text is sent, nothing about you.
+        Most stories come with a recording we make ourselves with an open-source voice, so playing it shares nothing about you. For stories without
+        a recording yet, your browser reads the story aloud with its own built-in voice. Some browsers, like Chrome, send the story text to their
+        maker&apos;s servers to create that voice. Only the public story text is sent, nothing about you.
       </Section>
 
       <Section title="How long we keep it">

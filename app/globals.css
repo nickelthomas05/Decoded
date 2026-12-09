@@ -109,3 +109,32 @@ body {
     scrollbar-width: none;
   }
 }
+
+/* Listen player progress bar */
+.listen-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 999px;
+  cursor: pointer;
+  outline: none;
+}
+.listen-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: var(--signal);
+  border: 2px solid var(--card);
+  box-shadow: 0 0 0 1px var(--signal);
+}
+.listen-range::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  background: var(--signal);
+  border: 2px solid var(--card);
+}
+.listen-range:focus-visible {
+  box-shadow: 0 0 0 3px var(--signal-soft);
+}

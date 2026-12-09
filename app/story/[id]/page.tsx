@@ -59,6 +59,9 @@ export default async function StoryPage({ params }: { params: Promise<{ id: stri
         <ListenButton
           key={detailed ? "detailed" : "simple"}
           parts={[story.headline_plain, story.tldr, body, story.why_it_matters.length ? "Why it matters." : "", ...story.why_it_matters]}
+          audioUrl={story.audio_url}
+          audioSeconds={story.audio_seconds}
+          note={detailed ? "Narrating the Simple version" : undefined}
         />
         <div className="flex items-center gap-3">
           <span className="text-sm text-muted">How much detail?</span>
