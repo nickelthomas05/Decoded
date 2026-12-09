@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { addDays, feedDate } from "@/lib/dates";
 import { getProgress, getViewer, latestFeedDate } from "@/lib/data";
-import { LEVELS, POINTS, type Progress } from "@/lib/levels";
+import { progressFor, type Progress } from "@/lib/levels";
 import { pickDailyQuiz } from "@/lib/feed";
 import { nextStreak } from "@/lib/streak";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
@@ -39,13 +39,14 @@ async function recordLearned(userId: string, questions: Gradable[], results: Que
     for (const t of termsTestedBy(q.question, q.options[q.answer_index] ?? "", q.terms)) found.set(t.slug, t);
   }
   if (!found.size) return [];
-  const { data: before } = await admin.from("learned_terms").select("term_slug").eq("user_id", userId).in("term_slug", [...found.keys()]);
-  const known = new Set((before ?? []).map((r) => r.term_slug as string));
-  const fresh = [...found.values()].filter((t) => !known.has(t.slug));
+  // A word only earns points once it's proven in a quiz, so words marked "I know this one" get upgraded here.
+  const { data: before } = await admin.from("learned_terms").select("term_slug, source").eq("user_id", userId).in("term_slug", [...found.keys()]);
+  const proven = new Set((before ?? []).filter((r) => r.source === "quiz").map((r) => r.term_slug as string));
+  const fresh = [...found.values()].filter((t) => !proven.has(t.slug));
   if (fresh.length) {
     await admin.from("learned_terms").upsert(
-      fresh.map((t) => ({ user_id: userId, term_slug: t.slug, source: "quiz" })),
-      { onConflict: "user_id,term_slug", ignoreDuplicates: true },
+      fresh.map((t) => ({ user_id: userId, term_slug: t.slug, source: "quiz", learned_at: new Date().toISOString() })),
+      { onConflict: "user_id,term_slug" },
     );
   }
   return fresh.map((t) => t.term);
@@ -119,18 +120,20 @@ export async function submitQuiz(raw: Record<string, number>): Promise<QuizResul
 
   const learned = await recordLearned(user.id, questions.map((q) => ({ ...q, terms: termsOf(q.stories) })), results);
 
-  // Level after this quiz, and whether today's quiz (answers + words learned while playing) pushed it up a level.
-  const { data: prof } = await admin.from("profiles").select("knowledge_level").eq("id", user.id).single();
-  const progress = (await getProgress((prof?.knowledge_level as string | null) ?? null)) ?? undefined;
+  // Level after this quiz, and whether today's quiz pushed it up: take away today's answers, words and quiz day.
+  const progress = (await getProgress()) ?? undefined;
   let leveledUp = false;
   if (progress) {
     const { data: first } = await admin.from("quiz_responses").select("created_at").eq("user_id", user.id).eq("feed_date", date).order("created_at").limit(1).maybeSingle();
     const { count: wordsToday } = first
-      ? await admin.from("learned_terms").select("term_slug", { count: "exact", head: true }).eq("user_id", user.id).gte("learned_at", first.created_at as string)
+      ? await admin.from("learned_terms").select("term_slug", { count: "exact", head: true }).eq("user_id", user.id).eq("source", "quiz").gte("learned_at", first.created_at as string)
       : { count: learned.length };
-    const before = progress.points - score * POINTS.correct - (wordsToday ?? 0) * POINTS.word;
-    const levelBefore = LEVELS.findLast((l) => before >= l.points)?.level ?? 1;
-    leveledUp = progress.level > levelBefore;
+    const before = progressFor({
+      wordsLearned: progress.wordsLearned - (wordsToday ?? 0),
+      correctAnswers: progress.correctAnswers - score,
+      quizDays: progress.quizDays - 1,
+    });
+    leveledUp = progress.level > before.level;
   }
 
   revalidatePath("/", "layout");

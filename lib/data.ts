@@ -206,10 +206,11 @@ export async function getLearnedSlugs(slugs?: string[]): Promise<string[]> {
 }
 
 /**
- * The signed-in reader's knowledge level. Right answers come from finished daily quizzes,
- * plus answers already locked in for a quiz that isn't finished yet. Weekly recap practice doesn't count.
+ * The signed-in reader's knowledge level. Only effort counts: words learned by getting a quiz question right
+ * (not "I know this one"), right daily-quiz answers (including ones locked in for a quiz that isn't finished yet),
+ * and days with a finished daily quiz. Weekly recap practice doesn't count.
  */
-export async function getProgress(knowledge: string | null = null): Promise<Progress | null> {
+export async function getProgress(): Promise<Progress | null> {
   if (!supabaseConfigured()) return null;
   const db = await createClient();
   const {
@@ -217,14 +218,14 @@ export async function getProgress(knowledge: string | null = null): Promise<Prog
   } = await db.auth.getUser();
   if (!user) return null;
   const [{ count: words }, { data: attempts }, { data: responses }] = await Promise.all([
-    db.from("learned_terms").select("term_slug", { count: "exact", head: true }).eq("user_id", user.id),
+    db.from("learned_terms").select("term_slug", { count: "exact", head: true }).eq("user_id", user.id).eq("source", "quiz"),
     db.from("quiz_attempts").select("feed_date, score").eq("user_id", user.id),
     db.from("quiz_responses").select("feed_date").eq("user_id", user.id).eq("correct", true),
   ]);
   const finished = new Set((attempts ?? []).map((a) => a.feed_date as string));
   const correct =
     (attempts ?? []).reduce((n, a) => n + (a.score as number), 0) + (responses ?? []).filter((r) => !finished.has(r.feed_date as string)).length;
-  return progressFor({ wordsLearned: words ?? 0, correctAnswers: correct, knowledge });
+  return progressFor({ wordsLearned: words ?? 0, correctAnswers: correct, quizDays: finished.size });
 }
 
 /** Every term the signed-in reader has learned, newest first. */

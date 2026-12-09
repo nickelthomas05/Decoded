@@ -1,26 +1,33 @@
 import { describe, expect, it } from "vitest";
 import { LEVELS, pointsFor, progressFor } from "@/lib/levels";
 
+const p = (wordsLearned: number, correctAnswers: number, quizDays: number) => progressFor({ wordsLearned, correctAnswers, quizDays });
+
 describe("levels", () => {
   it("everyone starts as a Newcomer", () => {
-    const p = progressFor({ wordsLearned: 0, correctAnswers: 0, knowledge: null });
-    expect(p).toMatchObject({ points: 0, level: 1, name: "Newcomer", toNext: 0 });
-    expect(p.next?.name).toBe("Learner");
+    expect(p(0, 0, 0)).toMatchObject({ points: 0, level: 1, name: "Newcomer", pointsToGo: 100, daysToGo: 3 });
   });
-  it("words are worth 10 and right answers 5", () => expect(pointsFor({ wordsLearned: 3, correctAnswers: 4, knowledge: null })).toBe(50));
-  it("the setup quiz gives a head start", () => {
-    expect(progressFor({ wordsLearned: 0, correctAnswers: 0, knowledge: "advanced" }).name).toBe("Informed");
-    expect(progressFor({ wordsLearned: 0, correctAnswers: 0, knowledge: "intermediate" }).name).toBe("Learner");
+  it("right answers are worth 10 and quiz-learned words 5", () => expect(pointsFor({ wordsLearned: 4, correctAnswers: 3 })).toBe(50));
+  it("can't be rushed: enough points in one day isn't enough", () => {
+    const oneBigDay = p(20, 8, 1); // 180 points, 1 quiz day
+    expect(oneBigDay.name).toBe("Newcomer");
+    expect(oneBigDay.daysToGo).toBe(2);
   });
-  it("tracks progress toward the next level", () => {
-    const p = progressFor({ wordsLearned: 10, correctAnswers: 0, knowledge: null }); // 100 points: halfway from 50 to 150
-    expect(p.name).toBe("Learner");
-    expect(p.toNext).toBeCloseTo(0.5);
+  it("can't be farmed: showing up without getting answers right isn't enough", () => {
+    expect(p(0, 2, 10).name).toBe("Newcomer");
   });
-  it("tops out at Expert", () => {
-    const p = progressFor({ wordsLearned: 200, correctAnswers: 0, knowledge: null });
-    expect(p.level).toBe(LEVELS.at(-1)!.level);
-    expect(p.next).toBeNull();
-    expect(p.toNext).toBe(1);
+  it("needs both points and days", () => {
+    expect(p(0, 10, 3).name).toBe("Learner");
+    expect(p(0, 30, 7).name).toBe("Informed");
+  });
+  it("progress follows whichever requirement is further behind", () => {
+    expect(p(0, 10, 2).toNext).toBeCloseTo(2 / 3); // points done, 2 of 3 days
+    expect(p(0, 5, 3).toNext).toBeCloseTo(0.5); // days done, 50 of 100 points
+  });
+  it("Expert takes about two months of steady quizzes", () => {
+    expect(LEVELS.at(-1)!.days).toBeGreaterThanOrEqual(60);
+    expect(p(0, 300, 60).name).toBe("Expert");
+    expect(p(0, 300, 59).name).toBe("Savvy");
+    expect(p(0, 300, 60).next).toBeNull();
   });
 });

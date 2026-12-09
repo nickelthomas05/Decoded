@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Fraunces, Inter } from "next/font/google";
 import { Header } from "@/components/Header";
 import { MarketStrip } from "@/components/MarketStrip";
-import { getViewer } from "@/lib/data";
+import { getProgress, getViewer } from "@/lib/data";
 import { getGauges } from "@/lib/market";
 import "./globals.css";
 
@@ -17,11 +17,11 @@ export const metadata: Metadata = {
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const [viewer, gauges] = await Promise.all([getViewer(), getGauges()]);
+  const [viewer, gauges, progress] = await Promise.all([getViewer(), getGauges(), getProgress()]);
   return (
     <html lang="en" className={`${inter.variable} ${fraunces.variable}`}>
       <body className="min-h-screen font-sans antialiased">
-        <Header email={viewer.user?.email ?? null} streak={viewer.streak} authEnabled={viewer.authEnabled} plus={viewer.plus} />
+        <Header email={viewer.user?.email ?? null} streak={viewer.streak} level={progress?.level ?? null} authEnabled={viewer.authEnabled} plus={viewer.plus} />
         <MarketStrip initial={gauges} />
         <main className="mx-auto w-full max-w-6xl px-4 pb-16 pt-6 sm:px-6">{children}</main>
         <footer className="border-t border-line">

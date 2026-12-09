@@ -26,7 +26,7 @@ export default async function Home() {
   const top = stories.slice(0, TOP_COUNT);
   const more = stories.slice(TOP_COUNT);
   const profile = viewer.profile;
-  const progress = viewer.user ? await getProgress(profile?.knowledge_level ?? null) : null;
+  const progress = viewer.user ? await getProgress() : null;
   const forYou = pickForYou(stories, profile?.topics ?? []);
 
   return (

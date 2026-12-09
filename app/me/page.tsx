@@ -18,7 +18,7 @@ export default async function Me({ searchParams }: { searchParams: Promise<Recor
   const [{ data: attempts }, level, progress, learned] = await Promise.all([
     db.from("quiz_attempts").select("feed_date, score, total").order("feed_date", { ascending: false }).limit(14),
     getLevel(),
-    getProgress(viewer.profile?.knowledge_level ?? null),
+    getProgress(),
     getLearnedTerms(),
   ]);
   const SHOW_WORDS = 30;

@@ -3,7 +3,8 @@ import { LEVELS, POINTS, type Progress } from "@/lib/levels";
 
 /** The reader's knowledge level, progress to the next one, and how points are earned. */
 export function LevelCard({ progress, compact = false }: { progress: Progress; compact?: boolean }) {
-  const { level, name, next, toNext, points } = progress;
+  const { level, name, next, toNext, points, pointsToGo, daysToGo } = progress;
+  const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
   return (
     <section className={`card ${compact ? "p-4" : "p-5"}`}>
       <div className="flex items-center gap-3">
@@ -24,7 +25,10 @@ export function LevelCard({ progress, compact = false }: { progress: Progress; c
       <p className="mt-2 text-sm text-ink-2">
         {next ? (
           <>
-            <strong className="text-ink">{next.points - points} points</strong> to level {next.level}, {next.name}.
+            To reach level {next.level}, {next.name}:{" "}
+            {pointsToGo > 0 && <strong className="text-ink">{plural(pointsToGo, "more point")}</strong>}
+            {pointsToGo > 0 && daysToGo > 0 && " and "}
+            {daysToGo > 0 && <strong className="text-ink">{plural(daysToGo, "more day")} of quizzes</strong>}.
           </>
         ) : (
           "Top level reached. Nicely done."
@@ -32,20 +36,38 @@ export function LevelCard({ progress, compact = false }: { progress: Progress; c
       </p>
       {!compact && (
         <>
-          <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
+          <div className="mt-4 grid grid-cols-3 gap-3 text-sm">
             <div className="rounded-xl bg-chip p-3">
               <p className="font-serif text-2xl font-semibold tabular-nums">{progress.wordsLearned}</p>
               <p className="text-ink-2">words learned</p>
             </div>
             <div className="rounded-xl bg-chip p-3">
               <p className="font-serif text-2xl font-semibold tabular-nums">{progress.correctAnswers}</p>
-              <p className="text-ink-2">quiz answers right</p>
+              <p className="text-ink-2">answers right</p>
+            </div>
+            <div className="rounded-xl bg-chip p-3">
+              <p className="font-serif text-2xl font-semibold tabular-nums">{progress.quizDays}</p>
+              <p className="text-ink-2">quiz days</p>
             </div>
           </div>
-          <p className="mt-3 text-xs text-muted">
-            Earn {POINTS.word} points for each new word you learn and {POINTS.correct} for each daily quiz question you get right. Levels:{" "}
-            {LEVELS.map((l) => l.name).join(" → ")}.
-          </p>
+          <details className="mt-3 text-sm text-ink-2">
+            <summary className="cursor-pointer font-semibold text-ink">How levels work</summary>
+            <p className="mt-2">
+              Levels are earned, not given. You get {POINTS.correct} points for each daily quiz question you get right and {POINTS.word} for
+              each word you prove you know by answering a question about it. Marking a word &ldquo;I know this one&rdquo; earns nothing. Each
+              level also needs a number of days with a finished quiz, so it can&apos;t be rushed in one sitting.
+            </p>
+            <ul className="mt-2 space-y-1">
+              {LEVELS.slice(1).map((l) => (
+                <li key={l.level} className={l.level <= level ? "text-up" : undefined}>
+                  <span className="font-semibold">
+                    {l.level}. {l.name}
+                  </span>{" "}
+                  · {l.points.toLocaleString()} points over {l.days}+ quiz days{l.level <= level && " ✓"}
+                </li>
+              ))}
+            </ul>
+          </details>
         </>
       )}
     </section>
