@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Flame, Sparkles, Trophy } from "lucide-react";
 import { LevelSwitch } from "@/components/LevelSwitch";
 import { prettyDate } from "@/lib/dates";
+import { EmailToggle } from "@/components/EmailToggle";
 import { LevelCard } from "@/components/LevelCard";
 import { getLearnedTerms, getLevel, getProgress, getViewer } from "@/lib/data";
 import { KNOWLEDGE_LABEL } from "@/lib/onboarding";
@@ -91,6 +92,10 @@ export default async function Me({ searchParams }: { searchParams: Promise<Recor
         <Link href="/welcome" className="btn btn-ghost mt-3">
           {viewer.profile?.onboarded_at ? "Retake setup quiz" : "Take the setup quiz"}
         </Link>
+      </section>
+
+      <section className="card p-5">
+        <EmailToggle initial={viewer.profile?.email_briefing ?? false} email={viewer.user.email ?? "your email"} />
       </section>
 
       <section className="card p-5">

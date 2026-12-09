@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { Fraunces, Inter } from "next/font/google";
 import { Header } from "@/components/Header";
@@ -27,7 +28,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <footer className="border-t border-line">
           <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-6 text-xs text-muted sm:flex-row sm:justify-between sm:px-6">
             <p>For readers 16 and up. Educational content, not financial advice. Stories are original explanations; each links to its source.</p>
-            <p>Market data from Finnhub. Prices may be delayed.</p>
+            <p>
+              Market data from Finnhub. Prices may be delayed. ·{" "}
+              <Link href="/privacy" className="underline hover:text-ink">
+                Privacy
+              </Link>
+            </p>
           </div>
         </footer>
       </body>

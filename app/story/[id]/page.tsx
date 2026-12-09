@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ExternalLink, Lock } from "lucide-react";
 import { LevelSwitch } from "@/components/LevelSwitch";
+import { ListenButton } from "@/components/ListenButton";
 import { PlusPrompt } from "@/components/PlusPrompt";
 import { BigDealMeter } from "@/components/StoryBits";
 import { TermText } from "@/components/TermText";
@@ -55,8 +56,14 @@ export default async function StoryPage({ params }: { params: Promise<{ id: stri
       </p>
 
       <div className="my-6 flex flex-wrap items-center justify-between gap-3 border-y border-line py-3">
-        <span className="text-sm text-muted">How much detail?</span>
-        <LevelSwitch level={detailed ? "detailed" : "simple"} plus={viewer.plus} />
+        <ListenButton
+          key={detailed ? "detailed" : "simple"}
+          parts={[story.headline_plain, story.tldr, body, story.why_it_matters.length ? "Why it matters." : "", ...story.why_it_matters]}
+        />
+        <div className="flex items-center gap-3">
+          <span className="text-sm text-muted">How much detail?</span>
+          <LevelSwitch level={detailed ? "detailed" : "simple"} plus={viewer.plus} />
+        </div>
       </div>
 
       <TermText text={body} terms={terms} known={learned} signedIn={!!viewer.user} />

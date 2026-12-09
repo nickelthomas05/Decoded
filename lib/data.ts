@@ -140,6 +140,7 @@ export type Viewer = {
     knowledge_level: "beginner" | "intermediate" | "advanced" | null;
     topics: string[];
     onboarded_at: string | null;
+    email_briefing: boolean;
   } | null;
   streak: number;
   plus: boolean;
@@ -157,7 +158,7 @@ export async function getViewer(): Promise<Viewer> {
   } = await db.auth.getUser();
   if (!user) return anon;
   const [{ data: profile }, { data: subs }] = await Promise.all([
-    db.from("profiles").select("display_name, reading_level, current_streak, longest_streak, last_quiz_date, age_range, knowledge_level, topics, onboarded_at").eq("id", user.id).maybeSingle(),
+    db.from("profiles").select("display_name, reading_level, current_streak, longest_streak, last_quiz_date, age_range, knowledge_level, topics, onboarded_at, email_briefing").eq("id", user.id).maybeSingle(),
     db.from("subscriptions").select("status, current_period_end, cancel_at_period_end").in("status", ACTIVE).limit(1),
   ]);
   const streak = profile ? liveStreak({ current: profile.current_streak, longest: profile.longest_streak, last: profile.last_quiz_date }, feedDate()) : 0;

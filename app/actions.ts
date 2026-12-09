@@ -32,3 +32,16 @@ export async function setLevel(level: Level) {
   }
   revalidatePath("/story/[id]", "page");
 }
+
+/** Turn the daily briefing email on or off for the signed-in reader. */
+export async function setEmailBriefing(on: boolean): Promise<boolean> {
+  if (!supabaseConfigured()) return false;
+  const db = await createClient();
+  const {
+    data: { user },
+  } = await db.auth.getUser();
+  if (!user) return false;
+  const { error } = await db.from("profiles").update({ email_briefing: on }).eq("id", user.id);
+  revalidatePath("/me");
+  return !error;
+}

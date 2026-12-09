@@ -6,3 +6,6 @@ export function siteUrl(req?: Request): string {
   if (process.env.NEXT_PUBLIC_SITE_URL) return process.env.NEXT_PUBLIC_SITE_URL;
   return req ? new URL(req.url).origin : "http://localhost:3000";
 }
+
+/** Where readers send privacy and support questions. Set NEXT_PUBLIC_CONTACT_EMAIL (locally and on Vercel). */
+export const CONTACT_EMAIL: string | null = process.env.NEXT_PUBLIC_CONTACT_EMAIL || null;
