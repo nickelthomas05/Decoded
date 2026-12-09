@@ -77,8 +77,8 @@ export function WelcomeClient({
           <>
             <p className="text-xs text-muted">About you</p>
             <h2 className="mt-2 font-serif text-2xl font-semibold leading-snug">How old are you?</h2>
-            <p className="mt-1 text-sm text-ink-2">We use this only to pick examples that fit your life, like a first job, college costs, rent or student loans.</p>
-            <div className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-4" role="radiogroup">
+            <p className="mt-1 text-sm text-ink-2">We use this only to pick examples that fit your life, like student loans and a first job, a mortgage and raising kids, or retirement savings.</p>
+            <div className="mt-5 grid grid-cols-3 gap-2.5 sm:grid-cols-6" role="radiogroup">
               {AGE_RANGES.map((a) => (
                 <button key={a} type="button" role="radio" aria-checked={age === a} onClick={() => setAge(a)} className={`${choice(age === a)} justify-center font-semibold`}>
                   {a}

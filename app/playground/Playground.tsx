@@ -1,12 +1,13 @@
 "use client";
 
 import { useId, useState, type ReactNode } from "react";
-import { CreditCard, GraduationCap, PiggyBank, ShoppingCart, Wallet } from "lucide-react";
-import { duration, fiftyThirtyTwenty, growSavings, inflate, money, monthlyPayment, payoff } from "@/lib/playground";
+import { CreditCard, GraduationCap, Landmark, PiggyBank, ShoppingCart, Wallet } from "lucide-react";
+import { duration, fiftyThirtyTwenty, fourPercentMonthly, growSavings, inflate, inTodaysDollars, money, monthlyPayment, payoff } from "@/lib/playground";
 
 const TOOLS = [
   { id: "grow", label: "Grow savings", icon: PiggyBank },
   { id: "budget", label: "Budget", icon: Wallet },
+  { id: "retire", label: "Retirement", icon: Landmark },
   { id: "loan", label: "Student loans", icon: GraduationCap },
   { id: "card", label: "Credit cards", icon: CreditCard },
   { id: "inflation", label: "Inflation", icon: ShoppingCart },
@@ -35,6 +36,7 @@ export function Playground() {
       <div className="mt-4">
         {tool === "grow" && <Grow />}
         {tool === "budget" && <Budget />}
+        {tool === "retire" && <Retirement />}
         {tool === "loan" && <Loan />}
         {tool === "card" && <Card />}
         {tool === "inflation" && <Inflation />}
@@ -340,6 +342,54 @@ function Inflation() {
       <Takeaway>
         This is why savings that earn <em>less</em> than inflation slowly lose buying power, and why the Fed tries to keep inflation near 2% a year.
       </Takeaway>
+    </Panel>
+  );
+}
+
+function Retirement() {
+  const [age, setAge] = useState(35);
+  const [retireAt, setRetireAt] = useState(67);
+  const [saved, setSaved] = useState(40000);
+  const [monthly, setMonthly] = useState(400);
+  const [rate, setRate] = useState(6);
+  const years = Math.max(0, Math.min(60, Math.round(retireAt - age)));
+  const nest = growSavings(saved, monthly, rate, years).at(-1)!.balance;
+  const more = growSavings(saved, monthly + 100, rate, years).at(-1)!.balance;
+  const income = fourPercentMonthly(nest);
+  const INFLATION = 3;
+
+  return (
+    <Panel
+      title="Retirement savings"
+      intro="See roughly what your retirement accounts, like a 401(k) or IRA, could grow to and how much monthly income that might support."
+      inputs={
+        <>
+          <Field label="Your age now" value={age} onChange={setAge} max={90} />
+          <Field label="Age you want to retire" value={retireAt} onChange={setRetireAt} max={90} />
+          <Field label="Saved for retirement so far" prefix="$" value={saved} onChange={setSaved} step={1000} />
+          <Field label="Added each month (with any employer match)" prefix="$" value={monthly} onChange={setMonthly} step={25} />
+          <div className="sm:col-span-2">
+            <Field label="Yearly return" suffix="%" value={rate} onChange={setRate} step={0.5} max={15} />
+          </div>
+        </>
+      }
+    >
+      {years === 0 ? (
+        <Takeaway>Set a retirement age later than your age now to see a projection.</Takeaway>
+      ) : (
+        <>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <Stat label={`Saved by age ${retireAt}`} value={money(nest)} tone="up" />
+            <Stat label="Monthly income (4% rule)" value={money(income)} />
+            <Stat label="That income in today's dollars" value={money(inTodaysDollars(income, INFLATION, years))} />
+          </div>
+          <Takeaway>
+            Adding just <strong>$100 more a month</strong> would give you about <strong>{money(more - nest)}</strong> more by {retireAt}.{" "}
+            The &ldquo;4% rule&rdquo; is a common rule of thumb: taking out 4% of your savings in the first year has historically lasted about 30 years. Prices
+            rise in the meantime, so the last figure assumes {INFLATION}% inflation a year. Social Security or a pension would come on top of this.
+          </Takeaway>
+        </>
+      )}
     </Panel>
   );
 }

@@ -60,3 +60,12 @@ export function duration(months: number): string {
   const parts = [y && `${y} year${y === 1 ? "" : "s"}`, m && `${m} month${m === 1 ? "" : "s"}`].filter(Boolean);
   return parts.join(", ") || "0 months";
 }
+
+/**
+ * Monthly income a retirement balance can roughly support under the common "4% rule":
+ * withdraw 4% of the starting balance in year one, which has historically lasted about 30 years.
+ */
+export const fourPercentMonthly = (balance: number) => (balance * 0.04) / 12;
+
+/** What a future amount is worth in today's dollars after `years` of `rate`% inflation. */
+export const inTodaysDollars = (amount: number, rate: number, years: number) => amount / (1 + rate / 100) ** years;

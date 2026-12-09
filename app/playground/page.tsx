@@ -2,7 +2,7 @@ import { Playground } from "./Playground";
 
 export const metadata = {
   title: "Money Playground · Decoded",
-  description: "Try out compound interest, budgeting, student loans, credit cards and inflation with simple calculators.",
+  description: "Try out compound interest, budgeting, retirement savings, student loans, credit cards and inflation with simple calculators.",
 };
 
 export default function PlaygroundPage() {

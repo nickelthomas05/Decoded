@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { CATEGORIES } from "./schemas";
 
-export const AGE_RANGES = ["16-18", "19-21", "22-24", "25+"] as const;
+export const AGE_RANGES = ["16-18", "19-24", "25-34", "35-49", "50-64", "65+"] as const;
 export type AgeRange = (typeof AGE_RANGES)[number];
 
 export type Knowledge = "beginner" | "intermediate" | "advanced";

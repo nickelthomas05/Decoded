@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { duration, fiftyThirtyTwenty, growSavings, inflate, monthlyPayment, payoff } from "../lib/playground";
+import { duration, fiftyThirtyTwenty, fourPercentMonthly, growSavings, inflate, inTodaysDollars, monthlyPayment, payoff } from "../lib/playground";
 
 describe("growSavings", () => {
   it("with no interest, balance equals what you put in", () => {
@@ -38,4 +38,9 @@ describe("small helpers", () => {
     expect(duration(14)).toBe("1 year, 2 months");
     expect(duration(24)).toBe("2 years");
   });
+});
+
+describe("retirement helpers", () => {
+  it("4% rule gives monthly income", () => expect(fourPercentMonthly(600_000)).toBe(2000));
+  it("today's dollars undoes inflation", () => expect(inTodaysDollars(inflate(100, 3, 10), 3, 10)).toBeCloseTo(100, 6));
 });
