@@ -14,6 +14,7 @@ Each run fetches only stories that have not been published yet. A run adds at mo
 3. **Pick** up to `slots` stories, most important first. Later runs may pick fewer: only add a story if it is genuinely worth reading. Publishing zero stories is fine when nothing new matters, in which case stop and report that.
    - Prefer stories with broad impact: interest rates, inflation, jobs, big market moves, major companies people know, crypto, government policy.
    - Avoid niche analyst notes and single-stock tips.
+   - Candidates now include news about brands readers use (Apple, Netflix, Nike, Starbucks, Roblox and others) from Yahoo Finance, The Motley Fool and TheStreet. Mix a couple of these into each day when they are real news (prices, products, layoffs, stores, deals), so the feed is not all rates and markets. Skip ones that are really "should you buy this stock" pieces.
    - When several items cover the same event, pick the one with the clearest summary. Skip a candidate that repeats a story already published today.
    - Judge every company on news value alone. That includes AI companies such as Anthropic and OpenAI: cover them when the story matters, and keep the tone neutral.
    - Give each story an `importance` from 1 (minor) to 5 (affects almost everyone).

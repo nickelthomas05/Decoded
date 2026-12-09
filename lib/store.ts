@@ -24,6 +24,17 @@ export async function knownUrls(db: SupabaseClient, urls: string[]): Promise<Set
   return known;
 }
 
+/** Original headlines already saved, for feeds whose links change before saving (company news). */
+export async function knownHeadlines(db: SupabaseClient, headlines: string[]): Promise<Set<string>> {
+  const known = new Set<string>();
+  for (let i = 0; i < headlines.length; i += 15) {
+    const { data, error } = await db.from("stories").select("original_headline").in("original_headline", headlines.slice(i, i + 15));
+    if (error) throw new Error(`look up saved headlines: ${error.message}`);
+    for (const r of data ?? []) known.add(r.original_headline as string);
+  }
+  return known;
+}
+
 export async function countForDate(db: SupabaseClient, date: string): Promise<number> {
   const { count, error } = await db.from("stories").select("id", { count: "exact", head: true }).eq("feed_date", date);
   if (error) throw new Error(`count stories: ${error.message}`);

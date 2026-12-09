@@ -87,7 +87,7 @@ export default function Privacy() {
           </li>
         </ul>
         <p>
-          The news and market data services we use (Finnhub and Marketaux) never receive any information about you. We may also share information if
+          The news and market data services we use (Finnhub) never receive any information about you. We may also share information if
           the law requires it. We never sell personal information.
         </p>
       </Section>

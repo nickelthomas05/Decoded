@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filterNews, isFreeSource, type RawNews, fromMarketaux } from "@/lib/news";
+import { filterNews, isClickbait, isFreeSource, type RawNews } from "@/lib/news";
 
 const now = new Date("2026-11-30T15:00:00Z");
 const ts = (hoursAgo: number) => now.getTime() / 1000 - hoursAgo * 3600;
@@ -32,26 +32,23 @@ describe("filterNews", () => {
   });
 });
 
-describe("fromMarketaux", () => {
-  const article = {
-    uuid: "abc-123",
-    title: " Fed holds rates steady ",
-    description: "The Federal Reserve kept rates unchanged.",
-    snippet: "WASHINGTON (AP) — The Federal...",
-    url: "https://apnews.com/article/fed-rates",
-    source: "apnews.com",
-    published_at: "2026-12-08T14:30:00.000000Z",
-  };
-  it("maps to the Finnhub shape with a readable publisher name", () => {
-    const n = fromMarketaux(article);
-    expect(n).toMatchObject({ headline: "Fed holds rates steady", summary: "The Federal Reserve kept rates unchanged.", source: "AP News", url: article.url });
-    expect(n.datetime).toBe(Date.parse("2026-12-08T14:30:00Z") / 1000);
-    expect(n.id).toBe(fromMarketaux(article).id);
+describe("isClickbait", () => {
+  it("drops stock-tip and listicle headlines", () => {
+    for (const h of [
+      "Prediction: 2 Stocks That Will Be Worth More Than Apple by the End of 2027",
+      "The Best 3 Subscription Stocks to Buy and Hold Through 2030",
+      "Could Netflix Stock Lose Half Its Value Again?",
+      "Is Fiserv (FISV) A Bargain On Walmart Pay By Bank Launch?",
+      "Netflix’s Forward P/E Is 16x, 48% Below Its 5-Year Average",
+      "Top 3 AI Stocks With Revenue Growth Up To 21%",
+      "Morningstar (MORN) Could Be 4% Undervalued Following Its AI Push",
+      "22% of Berkshire Hathaway's Portfolio Is in 1 Unstoppable Stock",
+      "MSCI Just Removed Strategy Stock From Its Indexes. Here's the Contrarian Case for Buying",
+    ])
+      expect(isClickbait(h), h).toBe(true);
   });
-  it("falls back to the snippet and passes the free-source filter", () => {
-    const n = fromMarketaux({ ...article, description: null, source: "www.cnbc.com" });
-    expect(n.summary).toBe(article.snippet);
-    expect(n.source).toBe("CNBC");
-    expect(filterNews([n], new Date("2026-12-08T20:00:00Z"))).toHaveLength(1);
+  it("keeps real news", () => {
+    for (const h of ["Netflix is coming to the Las Vegas Strip", "Amazon joins a $10 billion bet on Elon Musk's biggest rival", "Starbucks raises prices on lattes"])
+      expect(isClickbait(h), h).toBe(false);
   });
 });

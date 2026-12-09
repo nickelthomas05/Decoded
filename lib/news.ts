@@ -13,7 +13,7 @@ export type RawNews = {
  * Free-to-read publishers. Bloomberg and other paywalled outlets are left out
  * on purpose: every story links back to its original, and readers must be able to open it.
  */
-export const FREE_SOURCES = ["yahoo", "reuters", "cnbc", "marketwatch", "associated press", "ap news", "business insider"];
+export const FREE_SOURCES = ["yahoo", "reuters", "cnbc", "marketwatch", "associated press", "ap news", "business insider", "motley fool", "thestreet", "investopedia"];
 
 export const isFreeSource = (source: string) => {
   const s = source.toLowerCase().trim();
@@ -45,77 +45,90 @@ export async function fetchMarketNews(): Promise<RawNews[]> {
   return Array.isArray(data) ? data : [];
 }
 
-// ── Marketaux (optional second source) ──
+// ── Company news: brands readers actually know ──
 
-/** Free-to-read sites we ask Marketaux for, with the publisher name readers see. */
-export const MARKETAUX_DOMAINS: Record<string, string> = {
+/** Household-name companies whose news tends to matter to everyday readers. One Finnhub request each per run. */
+export const WATCHED_COMPANIES = [
+  "AAPL", "NVDA", "MSFT", "AMZN", "GOOGL", "META", "TSLA", "NFLX",
+  "DIS", "WMT", "COST", "TGT", "NKE", "SBUX", "MCD", "RBLX",
+];
+
+/** Free-to-read publishers that company-news links can land on, with the name readers see. Anything else is dropped. */
+export const READABLE_HOSTS: Record<string, string> = {
   "finance.yahoo.com": "Yahoo Finance",
-  "reuters.com": "Reuters",
-  "cnbc.com": "CNBC",
-  "marketwatch.com": "MarketWatch",
+  "www.yahoo.com": "Yahoo Finance",
+  "www.cnbc.com": "CNBC",
+  "www.reuters.com": "Reuters",
   "apnews.com": "AP News",
-  "businessinsider.com": "Business Insider",
+  "www.fool.com": "The Motley Fool",
+  "www.thestreet.com": "TheStreet",
+  "www.investopedia.com": "Investopedia",
+  "www.businessinsider.com": "Business Insider",
+  "www.marketwatch.com": "MarketWatch",
 };
 
-/**
- * Pages fetched per briefing run. The free plan allows 25 requests a day with 3 articles each;
- * 6 runs x 4 pages = 24 requests, so the daily limit is never hit.
- */
-export const MARKETAUX_PAGES_PER_RUN = 4;
+/** Stock-tip and listicle headlines: not news, and not what Decoded is for. */
+const CLICKBAIT = [
+  /^prediction:/i,
+  /\b\d+ (top |best |great )?(stocks?|reasons|things|growth stocks|dividend stocks)\b/i,
+  /\bstocks? to (buy|watch|own|hold)\b/i,
+  /\b(should you|is it time to|time to) (buy|sell)\b/i,
+  /\bis .{1,40} a (buy|sell|bargain)\b/i,
+  /\b(buy|sell) (it|this stock|now)\b/i,
+  /\bcould .{1,30} stock\b/i,
+  /\bp\/e\b|price target|analyst (rating|upgrade|downgrade)s?\b/i,
+  /\b(top|best) \d+\b/i,
+  /\b(undervalued|overvalued|unstoppable|millionaire|no-brainer)\b/i,
+  /\bcase for buying\b/i,
+];
+export const isClickbait = (headline: string) => CLICKBAIT.some((r) => r.test(headline));
 
-export type MarketauxArticle = {
-  uuid: string;
-  title: string;
-  description: string | null;
-  snippet: string | null;
-  url: string;
-  source: string;
-  published_at: string;
-};
-
-/** Small stable number from a string, so Marketaux items get a numeric id like Finnhub's. */
-const hashId = (s: string) => [...s].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0, 7);
-
-/** Turn a Marketaux article into the same shape as a Finnhub item. */
-export function fromMarketaux(a: MarketauxArticle): RawNews {
-  const domain = a.source.toLowerCase().replace(/^www\./, "");
-  return {
-    id: hashId(a.uuid),
-    headline: a.title?.trim() ?? "",
-    summary: (a.description || a.snippet || "").trim(),
-    source: MARKETAUX_DOMAINS[domain] ?? a.source,
-    url: a.url,
-    datetime: Math.floor(Date.parse(a.published_at) / 1000),
-  };
+/** Last day's news for the watched companies, minus clickbait. Links still point at Finnhub's redirect; see resolveLinks. */
+export async function fetchCompanyNews(now: Date = new Date()): Promise<RawNews[]> {
+  if (!env.finnhubKey) return [];
+  const to = now.toISOString().slice(0, 10);
+  const from = new Date(now.getTime() - 24 * 3600 * 1000).toISOString().slice(0, 10);
+  const out: RawNews[] = [];
+  for (const symbol of WATCHED_COMPANIES) {
+    try {
+      const res = await fetch(`https://finnhub.io/api/v1/company-news?symbol=${symbol}&from=${from}&to=${to}&token=${env.finnhubKey}`, {
+        cache: "no-store",
+        signal: AbortSignal.timeout(10_000),
+      });
+      if (!res.ok) continue;
+      const data = (await res.json()) as RawNews[];
+      if (Array.isArray(data)) out.push(...data.filter((n) => n.headline && !isClickbait(n.headline)));
+    } catch {
+      // One company failing shouldn't stop the run.
+    }
+  }
+  return out;
 }
 
-/** Recent English news from free sites on Marketaux. Returns [] when no token is set or the service fails. */
-export async function fetchMarketauxNews(now: Date = new Date()): Promise<RawNews[]> {
-  if (!env.marketauxToken) return [];
-  const since = new Date(now.getTime() - 24 * 3600 * 1000).toISOString().slice(0, 16);
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * Company-news links go through a Finnhub redirect. Follow each one (gently: Finnhub rate-limits bursts) to the real
+ * article, keep it only if it lands on a free-to-read publisher, and label it with that publisher's name.
+ */
+export async function resolveLinks(items: RawNews[], max = 25): Promise<RawNews[]> {
   const out: RawNews[] = [];
-  for (let page = 1; page <= MARKETAUX_PAGES_PER_RUN; page++) {
-    const params = new URLSearchParams({
-      language: "en",
-      domains: Object.keys(MARKETAUX_DOMAINS).join(","),
-      published_after: since,
-      page: String(page),
-      api_token: env.marketauxToken,
-    });
+  for (const n of items.slice(0, max)) {
     try {
-      const res = await fetch(`https://api.marketaux.com/v1/news/all?${params}`, { cache: "no-store", signal: AbortSignal.timeout(10_000) });
-      if (!res.ok) {
-        console.warn(`Marketaux request failed: ${res.status}. Continuing with Finnhub only.`);
-        break;
+      const host = new URL(n.url).host;
+      if (host !== "finnhub.io") {
+        out.push(n);
+        continue;
       }
-      const body = (await res.json()) as { data?: MarketauxArticle[] };
-      const items = Array.isArray(body.data) ? body.data : [];
-      out.push(...items.map(fromMarketaux));
-      if (items.length === 0) break;
-    } catch (e) {
-      console.warn(`Marketaux unavailable (${e instanceof Error ? e.message : e}). Continuing with Finnhub only.`);
-      break;
+      const res = await fetch(n.url, { redirect: "manual", signal: AbortSignal.timeout(8_000) });
+      const loc = res.headers.get("location");
+      const target = loc ? new URL(loc, n.url) : null;
+      const name = target ? READABLE_HOSTS[target.host] : undefined;
+      if (target && name) out.push({ ...n, url: target.toString(), source: name });
+    } catch {
+      // Skip links we can't follow.
     }
+    await sleep(300);
   }
   return out;
 }

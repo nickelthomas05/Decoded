@@ -16,7 +16,6 @@
     "briefing:publish": "tsx --env-file=.env.local scripts/publish.ts",
     "validate": "tsx --env-file=.env.local scripts/validate.ts",
     "stripe:setup": "tsx --env-file=.env.local scripts/stripe-setup.ts",
-    "marketaux:check": "tsx --env-file=.env.local scripts/check-marketaux.ts",
     "email:send": "tsx --env-file=.env.local scripts/send-briefing.ts",
     "email:preview": "tsx --env-file=.env.local scripts/send-briefing.ts --preview",
     "email:test": "tsx --env-file=.env.local scripts/send-briefing.ts --test",
