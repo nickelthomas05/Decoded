@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filterNews, isFreeSource, type RawNews } from "@/lib/news";
+import { filterNews, isFreeSource, type RawNews, fromMarketaux } from "@/lib/news";
 
 const now = new Date("2026-11-30T15:00:00Z");
 const ts = (hoursAgo: number) => now.getTime() / 1000 - hoursAgo * 3600;
@@ -29,5 +29,29 @@ describe("filterNews", () => {
       now,
     );
     expect(out.map((n) => n.id)).toEqual([1]);
+  });
+});
+
+describe("fromMarketaux", () => {
+  const article = {
+    uuid: "abc-123",
+    title: " Fed holds rates steady ",
+    description: "The Federal Reserve kept rates unchanged.",
+    snippet: "WASHINGTON (AP) — The Federal...",
+    url: "https://apnews.com/article/fed-rates",
+    source: "apnews.com",
+    published_at: "2026-12-08T14:30:00.000000Z",
+  };
+  it("maps to the Finnhub shape with a readable publisher name", () => {
+    const n = fromMarketaux(article);
+    expect(n).toMatchObject({ headline: "Fed holds rates steady", summary: "The Federal Reserve kept rates unchanged.", source: "AP News", url: article.url });
+    expect(n.datetime).toBe(Date.parse("2026-12-08T14:30:00Z") / 1000);
+    expect(n.id).toBe(fromMarketaux(article).id);
+  });
+  it("falls back to the snippet and passes the free-source filter", () => {
+    const n = fromMarketaux({ ...article, description: null, source: "www.cnbc.com" });
+    expect(n.summary).toBe(article.snippet);
+    expect(n.source).toBe("CNBC");
+    expect(filterNews([n], new Date("2026-12-08T20:00:00Z"))).toHaveLength(1);
   });
 });

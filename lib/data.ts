@@ -186,3 +186,20 @@ export async function storiesMentioning(names: string[], limit = 5): Promise<Sto
     .limit(limit);
   return (data as unknown as Story[]) ?? [];
 }
+
+/** Slugs of the terms the signed-in reader already knows (empty when signed out). */
+export async function getLearnedSlugs(slugs?: string[]): Promise<string[]> {
+  if (!supabaseConfigured()) return [];
+  const db = await createClient();
+  const {
+    data: { user },
+  } = await db.auth.getUser();
+  if (!user) return [];
+  let query = db.from("learned_terms").select("term_slug").eq("user_id", user.id);
+  if (slugs) {
+    if (!slugs.length) return [];
+    query = query.in("term_slug", slugs);
+  }
+  const { data } = await query;
+  return (data ?? []).map((r) => r.term_slug as string);
+}

@@ -5,12 +5,14 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { feedDate } from "../lib/dates";
 import { slotsFor } from "../lib/feed";
-import { fetchMarketNews, filterNews } from "../lib/news";
+import { fetchMarketauxNews, fetchMarketNews, filterNews } from "../lib/news";
 import { countForDate, knownUrls, scriptAdminClient } from "../lib/store";
 
 async function main() {
   const date = feedDate();
-  const fresh = filterNews(await fetchMarketNews());
+  // Finnhub is the main source; Marketaux (optional) fills gaps, especially on quiet weekends.
+  const [finnhub, marketaux] = await Promise.all([fetchMarketNews(), fetchMarketauxNews()]);
+  const fresh = filterNews([...finnhub, ...marketaux]).sort((a, b) => b.datetime - a.datetime);
 
   const db = scriptAdminClient();
   let known = new Set<string>();
@@ -30,7 +32,7 @@ async function main() {
   const file = path.join(dir, "candidates.json");
   writeFileSync(file, JSON.stringify({ date, slots, candidates }, null, 2));
 
-  console.log(JSON.stringify({ date, file, candidates: candidates.length, alreadyPublishedToday: already, slots }));
+  console.log(JSON.stringify({ date, file, candidates: candidates.length, fromMarketaux: marketaux.length, alreadyPublishedToday: already, slots }));
 }
 
 main().catch((e) => {

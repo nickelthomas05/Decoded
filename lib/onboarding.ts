@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { CATEGORIES } from "./schemas";
 
-export const AGE_RANGES = ["13-15", "16-18", "19-21", "22-24", "25+"] as const;
+export const AGE_RANGES = ["16-18", "19-21", "22-24", "25+"] as const;
 export type AgeRange = (typeof AGE_RANGES)[number];
 
 export type Knowledge = "beginner" | "intermediate" | "advanced";
@@ -16,8 +16,8 @@ export const KNOWLEDGE_LABEL: Record<Knowledge, { name: string; blurb: string }>
 export const KNOWLEDGE_QUESTIONS = [
   {
     id: "interest",
-    question: "You put $100 in a savings account that pays 5% a year. About how much is there after one year?",
-    options: ["$95", "$100", "$105", "$150"],
+    question: "You put $1,000 in a savings account that pays 5% a year, and leave it for two years. About how much is there?",
+    options: ["$1,050", "$1,100", "$1,102.50", "$1,500"],
     answer: 2,
   },
   {
@@ -27,15 +27,15 @@ export const KNOWLEDGE_QUESTIONS = [
     answer: 2,
   },
   {
-    id: "stock",
-    question: "What does owning one share of a company's stock mean?",
-    options: ["You lent the company money", "You own a small piece of the company", "You work for the company", "The company owes you a fixed payment"],
+    id: "bonds",
+    question: "When interest rates rise, what usually happens to the price of bonds people already own?",
+    options: ["It rises", "It falls", "It stays exactly the same", "Bonds don't have prices"],
     answer: 1,
   },
   {
-    id: "rates",
-    question: "When the Federal Reserve raises interest rates, what usually happens to new car loans?",
-    options: ["They get cheaper", "They get more expensive", "They stay the same", "They stop being offered"],
+    id: "index",
+    question: "Which is usually less risky for a beginner: one company's stock, or an index fund holding 500 companies?",
+    options: ["The single stock", "The index fund", "They carry the same risk", "Neither has any risk"],
     answer: 1,
   },
 ] as const;

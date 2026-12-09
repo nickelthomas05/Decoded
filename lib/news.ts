@@ -44,3 +44,78 @@ export async function fetchMarketNews(): Promise<RawNews[]> {
   const data = (await res.json()) as RawNews[];
   return Array.isArray(data) ? data : [];
 }
+
+// ── Marketaux (optional second source) ──
+
+/** Free-to-read sites we ask Marketaux for, with the publisher name readers see. */
+export const MARKETAUX_DOMAINS: Record<string, string> = {
+  "finance.yahoo.com": "Yahoo Finance",
+  "reuters.com": "Reuters",
+  "cnbc.com": "CNBC",
+  "marketwatch.com": "MarketWatch",
+  "apnews.com": "AP News",
+  "businessinsider.com": "Business Insider",
+};
+
+/**
+ * Pages fetched per briefing run. The free plan allows 25 requests a day with 3 articles each;
+ * 6 runs x 4 pages = 24 requests, so the daily limit is never hit.
+ */
+export const MARKETAUX_PAGES_PER_RUN = 4;
+
+export type MarketauxArticle = {
+  uuid: string;
+  title: string;
+  description: string | null;
+  snippet: string | null;
+  url: string;
+  source: string;
+  published_at: string;
+};
+
+/** Small stable number from a string, so Marketaux items get a numeric id like Finnhub's. */
+const hashId = (s: string) => [...s].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0, 7);
+
+/** Turn a Marketaux article into the same shape as a Finnhub item. */
+export function fromMarketaux(a: MarketauxArticle): RawNews {
+  const domain = a.source.toLowerCase().replace(/^www\./, "");
+  return {
+    id: hashId(a.uuid),
+    headline: a.title?.trim() ?? "",
+    summary: (a.description || a.snippet || "").trim(),
+    source: MARKETAUX_DOMAINS[domain] ?? a.source,
+    url: a.url,
+    datetime: Math.floor(Date.parse(a.published_at) / 1000),
+  };
+}
+
+/** Recent English news from free sites on Marketaux. Returns [] when no token is set or the service fails. */
+export async function fetchMarketauxNews(now: Date = new Date()): Promise<RawNews[]> {
+  if (!env.marketauxToken) return [];
+  const since = new Date(now.getTime() - 24 * 3600 * 1000).toISOString().slice(0, 16);
+  const out: RawNews[] = [];
+  for (let page = 1; page <= MARKETAUX_PAGES_PER_RUN; page++) {
+    const params = new URLSearchParams({
+      language: "en",
+      domains: Object.keys(MARKETAUX_DOMAINS).join(","),
+      published_after: since,
+      page: String(page),
+      api_token: env.marketauxToken,
+    });
+    try {
+      const res = await fetch(`https://api.marketaux.com/v1/news/all?${params}`, { cache: "no-store", signal: AbortSignal.timeout(10_000) });
+      if (!res.ok) {
+        console.warn(`Marketaux request failed: ${res.status}. Continuing with Finnhub only.`);
+        break;
+      }
+      const body = (await res.json()) as { data?: MarketauxArticle[] };
+      const items = Array.isArray(body.data) ? body.data : [];
+      out.push(...items.map(fromMarketaux));
+      if (items.length === 0) break;
+    } catch (e) {
+      console.warn(`Marketaux unavailable (${e instanceof Error ? e.message : e}). Continuing with Finnhub only.`);
+      break;
+    }
+  }
+  return out;
+}

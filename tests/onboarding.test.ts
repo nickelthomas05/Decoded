@@ -15,7 +15,7 @@ describe("scoreKnowledge", () => {
 describe("OnboardingSchema", () => {
   it("accepts a full answer", () => expect(OnboardingSchema.safeParse({ age: "16-18", answers: right, topics: ["Crypto"] }).success).toBe(true));
   it("rejects unknown topics and ages", () => {
-    expect(OnboardingSchema.safeParse({ age: "10-12", answers: right, topics: [] }).success).toBe(false);
+    expect(OnboardingSchema.safeParse({ age: "13-15", answers: right, topics: [] }).success).toBe(false);
     expect(OnboardingSchema.safeParse({ age: "16-18", answers: right, topics: ["Sports"] }).success).toBe(false);
   });
 });

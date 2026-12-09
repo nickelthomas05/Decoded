@@ -26,7 +26,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <main className="mx-auto w-full max-w-6xl px-4 pb-16 pt-6 sm:px-6">{children}</main>
         <footer className="border-t border-line">
           <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-6 text-xs text-muted sm:flex-row sm:justify-between sm:px-6">
-            <p>For readers 13 and up. Educational content, not financial advice. Stories are original explanations; each links to its source.</p>
+            <p>For readers 16 and up. Educational content, not financial advice. Stories are original explanations; each links to its source.</p>
             <p>Market data from Finnhub. Prices may be delayed.</p>
           </div>
         </footer>

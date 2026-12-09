@@ -6,7 +6,7 @@ import { PlusPrompt } from "@/components/PlusPrompt";
 import { BigDealMeter } from "@/components/StoryBits";
 import { TermText } from "@/components/TermText";
 import { prettyDate, timeAgo } from "@/lib/dates";
-import { getDetailed, getLevel, getStory, getViewer } from "@/lib/data";
+import { getDetailed, getLearnedSlugs, getLevel, getStory, getViewer } from "@/lib/data";
 import { supabaseConfigured } from "@/lib/supabase/server";
 
 export default async function StoryPage({ params }: { params: Promise<{ id: string }> }) {
@@ -31,8 +31,15 @@ export default async function StoryPage({ params }: { params: Promise<{ id: stri
 
   const { story, terms } = found;
   const showDetailed = viewer.plus && level === "detailed";
-  const detailed = showDetailed ? await getDetailed(story.id) : null;
+  const [detailed, learned] = await Promise.all([
+    showDetailed ? getDetailed(story.id) : Promise.resolve(null),
+    viewer.user ? getLearnedSlugs(terms.map((t) => t.slug)) : Promise.resolve([] as string[]),
+  ]);
   const body = detailed ?? story.simple;
+  // Words the reader has already shown they know get toned down, so the story spends its attention on new ones.
+  const known = new Set(learned);
+  const newTerms = terms.filter((t) => !known.has(t.slug));
+  const knownTerms = terms.filter((t) => known.has(t.slug));
 
   return (
     <article className="mx-auto max-w-2xl">
@@ -52,8 +59,13 @@ export default async function StoryPage({ params }: { params: Promise<{ id: stri
         <LevelSwitch level={detailed ? "detailed" : "simple"} plus={viewer.plus} />
       </div>
 
-      <TermText text={body} terms={terms} />
-      {terms.length > 0 && <p className="mt-4 text-xs text-muted">Tip: tap a highlighted word to see what it means.</p>}
+      <TermText text={body} terms={terms} known={learned} signedIn={!!viewer.user} />
+      {terms.length > 0 && (
+        <p className="mt-4 text-xs text-muted">
+          Tip: tap a highlighted word to see what it means.
+          {knownTerms.length > 0 && " Words you already know have a dotted underline instead."}
+        </p>
+      )}
 
       {!viewer.plus && (
         <Link href="/pricing" className="mt-6 flex items-center gap-3 rounded-xl border border-dashed border-line p-4 text-sm text-ink-2 hover:border-signal">
@@ -77,11 +89,11 @@ export default async function StoryPage({ params }: { params: Promise<{ id: stri
         </ul>
       </section>
 
-      {terms.length > 0 && (
+      {newTerms.length > 0 && (
         <section className="mt-6">
-          <h2 className="label mb-3">Words in this story</h2>
+          <h2 className="label mb-3">{knownTerms.length ? "New words in this story" : "Words in this story"}</h2>
           <dl className="grid gap-3 sm:grid-cols-2">
-            {terms.map((t) => (
+            {newTerms.map((t) => (
               <div key={t.slug} className="rounded-xl border border-line p-3.5">
                 <dt className="font-semibold">{t.term}</dt>
                 <dd className="mt-1 text-sm leading-relaxed text-ink-2">{t.definition}</dd>
@@ -89,6 +101,21 @@ export default async function StoryPage({ params }: { params: Promise<{ id: stri
             ))}
           </dl>
         </section>
+      )}
+      {knownTerms.length > 0 && (
+        <details className="mt-4 rounded-xl border border-dashed border-line p-3.5 text-sm">
+          <summary className="cursor-pointer font-semibold text-ink-2">
+            Words you already know ({knownTerms.map((t) => t.term).join(", ")})
+          </summary>
+          <dl className="mt-3 space-y-2">
+            {knownTerms.map((t) => (
+              <div key={t.slug}>
+                <dt className="inline font-semibold">{t.term}: </dt>
+                <dd className="inline text-ink-2">{t.definition}</dd>
+              </div>
+            ))}
+          </dl>
+        </details>
       )}
 
       <div className="mt-8 flex flex-col gap-3 sm:flex-row">

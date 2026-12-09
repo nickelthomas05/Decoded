@@ -38,3 +38,11 @@ export function segmentText(text: string, terms: Term[]): Segment[] {
   if (last < text.length) out.push({ text: text.slice(last) });
   return out;
 }
+
+/**
+ * Terms a quiz question tests: those named in the question or its correct answer.
+ * Getting the question right counts as knowing them.
+ */
+export function termsTestedBy(question: string, correctOption: string, terms: Term[]): Term[] {
+  return segmentText(`${question}\n${correctOption}`, terms).flatMap((s) => (s.term ? [s.term] : []));
+}

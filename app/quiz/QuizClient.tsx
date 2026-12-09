@@ -6,7 +6,7 @@ import { Check, Flame, X } from "lucide-react";
 import type { QuestionResult, QuizResult } from "./actions";
 
 export type QuizQuestion = { id: string; question: string; options: string[]; story: { id: string; headline: string } };
-type Past = { score: number; total: number; results: QuestionResult[] } | null;
+type Past = { score: number; total: number; results: QuestionResult[]; learned?: string[] } | null;
 
 export function QuizClient({
   questions,
@@ -38,7 +38,7 @@ export function QuizClient({
       const r = await submitAnswers(answers);
       if (!r.ok) return setError(r.error);
       setFinalStreak(r.streak);
-      setResult({ score: r.score, total: r.total, results: r.results });
+      setResult({ score: r.score, total: r.total, results: r.results, learned: r.learned });
     });
 
   return (
@@ -120,6 +120,19 @@ function Results({ questions, result, streak }: { questions: QuizQuestion[]; res
           </p>
         </div>
       </div>
+      {result.learned && result.learned.length > 0 && (
+        <div className="card p-5">
+          <p className="label">Words you&apos;ve learned</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {result.learned.map((t) => (
+              <span key={t} className="chip bg-signal-soft text-signal">
+                <Check className="size-3.5" /> {t}
+              </span>
+            ))}
+          </div>
+          <p className="mt-2 text-sm text-ink-2">You answered questions about these correctly, so stories will stop highlighting them for you. You can still tap them any time.</p>
+        </div>
+      )}
       {questions.map((q, n) => {
         const r = byId.get(q.id);
         if (!r) return null;

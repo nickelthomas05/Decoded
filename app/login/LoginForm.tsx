@@ -28,8 +28,8 @@ export function LoginForm({ next }: { next: string }) {
       </label>
       {mode === "signup" && (
         <label className="flex items-start gap-2 text-sm text-ink-2">
-          <input name="age13" type="checkbox" required className="mt-1" />
-          <span>I am 13 or older.</span>
+          <input name="age16" type="checkbox" required className="mt-1" />
+          <span>I am 16 or older.</span>
         </label>
       )}
       {result && (

@@ -93,6 +93,18 @@ body {
     background: var(--hl);
     color: var(--hl-ink);
   }
+  /* Words the reader already knows: still tappable, but no highlighter. */
+  .term.term-known {
+    background: none;
+    font-weight: inherit;
+    text-decoration: underline dotted var(--muted);
+    text-underline-offset: 4px;
+  }
+  .term.term-known:hover,
+  .term.term-known[aria-expanded="true"] {
+    background: var(--chip);
+    color: inherit;
+  }
   .no-scrollbar {
     scrollbar-width: none;
   }
