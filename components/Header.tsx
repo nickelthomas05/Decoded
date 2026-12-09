@@ -22,7 +22,6 @@ export function Header({
   authEnabled: boolean;
   plus: boolean;
 }) {
-  const nav = email ? [...NAV, { href: "/me", label: "My progress" }] : NAV;
   return (
     <header className="border-b border-line bg-card">
       <div className="mx-auto flex max-w-6xl items-center gap-4 px-4 py-3 sm:px-6">
@@ -33,7 +32,7 @@ export function Header({
           <span className="hidden text-xs text-muted md:inline">Finance news, translated.</span>
         </Link>
         <nav className="ml-auto flex items-center gap-1 text-sm">
-          {nav.map((n) => (
+          {NAV.map((n) => (
             <Link key={n.href} href={n.href} className="hidden rounded-full px-3 py-1.5 font-medium text-ink-2 hover:bg-chip sm:inline-block">
               {n.label}
             </Link>
@@ -74,7 +73,7 @@ export function Header({
         </nav>
       </div>
       <nav className="no-scrollbar flex gap-1 overflow-x-auto border-t border-line px-4 py-1.5 text-sm sm:hidden">
-        {nav.map((n) => (
+        {NAV.map((n) => (
           <Link key={n.href} href={n.href} className="shrink-0 rounded-full px-3 py-1 font-medium text-ink-2 hover:bg-chip">
             {n.label}
           </Link>
