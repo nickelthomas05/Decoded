@@ -87,7 +87,16 @@ export async function submitQuiz(raw: Record<string, number>): Promise<QuizResul
   const questions = ids.length === picked.length && answeredSet.length === ids.length ? answeredSet : picked;
   if (!questions.length) return { ok: false, error: "There's no quiz available right now." };
 
-  const answers = parsed.data;
+  // Answers checked one at a time are locked in: they win over anything the browser sends now.
+  const { data: locked } = await admin.from("quiz_responses").select("question_id, chosen").eq("user_id", user.id).eq("feed_date", date);
+  const answers: Record<string, number> = { ...parsed.data, ...Object.fromEntries((locked ?? []).map((l) => [l.question_id as string, l.chosen as number])) };
+  const unlocked = questions.filter((q) => !(locked ?? []).some((l) => l.question_id === q.id) && answers[q.id] !== undefined);
+  if (unlocked.length) {
+    await admin.from("quiz_responses").upsert(
+      unlocked.map((q) => ({ user_id: user.id, question_id: q.id, feed_date: date, chosen: answers[q.id], correct: answers[q.id] === q.answer_index })),
+      { onConflict: "user_id,question_id", ignoreDuplicates: true },
+    );
+  }
   const results: QuestionResult[] = questions.map((q) => {
     const chosen = answers[q.id] ?? -1;
     return { id: q.id, chosen, answer_index: q.answer_index, correct: chosen === q.answer_index, explanation: q.explanation };
@@ -140,4 +149,82 @@ export async function submitWeekly(raw: Record<string, number>): Promise<QuizRes
   const rows = questions as unknown as Row[];
   const learned = viewer.user ? await recordLearned(viewer.user.id, rows.map((q) => ({ ...q, terms: termsOf(q.stories) })), results) : [];
   return { ok: true, score: results.filter((r) => r.correct).length, total: results.length, streak: null, results, learned };
+}
+
+export type CheckResult =
+  | { ok: true; chosen: number; answer_index: number; correct: boolean; explanation: string; learned: string[] }
+  | { ok: false; error: string; signIn?: boolean };
+
+const Check = z.object({ id: z.string().uuid(), chosen: z.number().int().min(0).max(3) });
+
+/**
+ * Check one answer from today's quiz the moment it's tapped. The first answer is locked in,
+ * so tapping again (or reloading) returns the same result instead of a second try.
+ */
+export async function checkAnswer(id: string, chosen: number): Promise<CheckResult> {
+  const parsed = Check.safeParse({ id, chosen });
+  if (!parsed.success) return { ok: false, error: "That answer didn't look right. Please try again." };
+
+  const db = await createClient();
+  const {
+    data: { user },
+  } = await db.auth.getUser();
+  if (!user) return { ok: false, error: "Sign in to answer and build your streak.", signIn: true };
+
+  const admin = createAdminClient();
+  const date = await latestFeedDate();
+  if (!admin || !date) return { ok: false, error: "There's no quiz available right now." };
+
+  const { data: q } = await admin
+    .from("quiz_questions")
+    .select(`${GRADE_COLUMNS}, stories!inner(feed_date, ${STORY_TERMS})`)
+    .eq("id", parsed.data.id)
+    .maybeSingle();
+  type Row = Gradable & { position: number; explanation: string; stories: { feed_date: string; story_terms?: { terms: Term | null }[] } };
+  const row = q as unknown as Row | null;
+  if (!row || row.position !== 0 || row.stories.feed_date !== date) return { ok: false, error: "That question isn't part of today's quiz anymore. Reload to get the latest." };
+
+  // Already finished today's quiz? Show the answer they gave then.
+  const { data: attempt } = await admin.from("quiz_attempts").select("answers").eq("user_id", user.id).eq("feed_date", date).maybeSingle();
+  const finished = (attempt?.answers as Record<string, number> | undefined)?.[row.id];
+
+  const { data: existing } = await admin.from("quiz_responses").select("chosen").eq("user_id", user.id).eq("question_id", row.id).maybeSingle();
+  let locked = (existing?.chosen as number | undefined) ?? finished;
+  let learned: string[] = [];
+  if (locked === undefined) {
+    const correct = parsed.data.chosen === row.answer_index;
+    await admin
+      .from("quiz_responses")
+      .upsert({ user_id: user.id, question_id: row.id, feed_date: date, chosen: parsed.data.chosen, correct }, { onConflict: "user_id,question_id", ignoreDuplicates: true });
+    // Read it back in case two taps raced: whichever landed first is the locked answer.
+    const { data: saved } = await admin.from("quiz_responses").select("chosen").eq("user_id", user.id).eq("question_id", row.id).single();
+    locked = (saved?.chosen as number | undefined) ?? parsed.data.chosen;
+    const result = { id: row.id, chosen: locked, answer_index: row.answer_index, correct: locked === row.answer_index, explanation: row.explanation };
+    learned = await recordLearned(user.id, [{ ...row, terms: termsOf(row.stories) }], [result]);
+  }
+  return { ok: true, chosen: locked, answer_index: row.answer_index, correct: locked === row.answer_index, explanation: row.explanation, learned };
+}
+
+/** Instant check for the weekly recap (Plus). Practice only: nothing is locked and the streak is untouched. */
+export async function checkWeekly(id: string, chosen: number): Promise<CheckResult> {
+  const parsed = Check.safeParse({ id, chosen });
+  if (!parsed.success) return { ok: false, error: "That answer didn't look right. Please try again." };
+  const viewer = await getViewer();
+  if (!viewer.user || !viewer.plus) return { ok: false, error: "The weekly recap is part of Decoded Plus." };
+  const admin = createAdminClient();
+  const latest = await latestFeedDate();
+  if (!admin || !latest) return { ok: false, error: "There's no recap available right now." };
+  const { data: q } = await admin
+    .from("quiz_questions")
+    .select(`${GRADE_COLUMNS}, stories!inner(feed_date, ${STORY_TERMS})`)
+    .eq("id", parsed.data.id)
+    .gte("stories.feed_date", addDays(latest, -6))
+    .maybeSingle();
+  type Row = Gradable & { explanation: string; stories: { story_terms?: { terms: Term | null }[] } };
+  const row = q as unknown as Row | null;
+  if (!row) return { ok: false, error: "That question isn't in this week's recap." };
+  const correct = parsed.data.chosen === row.answer_index;
+  const result = { id: row.id, chosen: parsed.data.chosen, answer_index: row.answer_index, correct, explanation: row.explanation };
+  const learned = await recordLearned(viewer.user.id, [{ ...row, terms: termsOf(row.stories) }], [result]);
+  return { ok: true, chosen: parsed.data.chosen, answer_index: row.answer_index, correct, explanation: row.explanation, learned };
 }

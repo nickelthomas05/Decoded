@@ -4,8 +4,9 @@ import { prettyDate } from "@/lib/dates";
 import { getViewer, latestFeedDate } from "@/lib/data";
 import { pickDailyQuiz } from "@/lib/feed";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
+import { lockedAnswers } from "./locked";
 import { QuizClient, type QuizQuestion } from "./QuizClient";
-import { submitQuiz, type QuestionResult } from "./actions";
+import { checkAnswer, submitQuiz, type QuestionResult } from "./actions";
 
 export const metadata = { title: "Daily quiz · Decoded" };
 
@@ -56,14 +57,17 @@ export default async function QuizPage() {
     };
   }
 
+  // Answers already locked in today (from the swipe feed or before a reload) pick up where the reader left off.
+  const locked = attempt ? {} : await lockedAnswers(date, questions.map((q) => q.id));
+
   return (
     <div className="mx-auto max-w-2xl">
       <p className="label">Daily quiz · {prettyDate(date)}</p>
       <h1 className="mt-1 font-serif text-4xl font-semibold tracking-tight">How well did you follow today?</h1>
       <p className="mt-2 text-ink-2">
-        {questions.length} quick questions on today&apos;s briefing. One question from each of the day&apos;s biggest stories. You get one try per day, and every day you play grows your streak.
+        {questions.length} quick questions on today&apos;s briefing. One question from each of the day&apos;s biggest stories. You&apos;ll see right away if you got each one. Answers lock in once you tap, and every day you play grows your streak.
       </p>
-      <QuizClient questions={questions} past={past} streak={viewer.streak} submit={submitQuiz} />
+      <QuizClient questions={questions} past={past} streak={viewer.streak} locked={locked} check={checkAnswer} submit={submitQuiz} />
       <Link href="/quiz/weekly" className="mt-6 block rounded-xl border border-dashed border-line p-4 text-sm text-ink-2 hover:border-signal">
         <strong className="text-ink">Weekly recap quiz:</strong> 10 questions from the past week&apos;s biggest stories.{" "}
         {viewer.plus ? "Take it now →" : "Part of Decoded Plus →"}

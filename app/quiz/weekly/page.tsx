@@ -3,7 +3,7 @@ import { PlusPrompt } from "@/components/PlusPrompt";
 import { addDays, prettyDate } from "@/lib/dates";
 import { getViewer, latestFeedDate } from "@/lib/data";
 import { createClient } from "@/lib/supabase/server";
-import { submitWeekly } from "../actions";
+import { checkWeekly, submitWeekly } from "../actions";
 import { QuizClient, type QuizQuestion } from "../QuizClient";
 
 export const metadata = { title: "Weekly recap · Decoded" };
@@ -60,7 +60,7 @@ export default async function WeeklyQuiz() {
           <p className="mt-2 text-ink-2">
             {questions.length} questions from the briefings since {prettyDate(since!)}. Practice as often as you like.
           </p>
-          <QuizClient questions={questions} past={null} streak={null} submit={submitWeekly} />
+          <QuizClient questions={questions} past={null} streak={null} check={checkWeekly} submit={submitWeekly} />
         </>
       ) : (
         <p className="card mt-6 p-6 text-ink-2">No stories this week yet. The recap fills up as briefings are published.</p>

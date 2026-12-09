@@ -3,6 +3,7 @@ import { Flame, Sparkles } from "lucide-react";
 
 const NAV = [
   { href: "/", label: "Briefing" },
+  { href: "/swipe", label: "Swipe" },
   { href: "/quiz", label: "Daily quiz" },
   { href: "/archive", label: "Archive" },
   { href: "/glossary", label: "Glossary" },

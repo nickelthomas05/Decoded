@@ -3,38 +3,58 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { Check, Flame, X } from "lucide-react";
-import type { QuestionResult, QuizResult } from "./actions";
+import type { CheckResult, QuestionResult, QuizResult } from "./actions";
 
 export type QuizQuestion = { id: string; question: string; options: string[]; story: { id: string; headline: string } };
 type Past = { score: number; total: number; results: QuestionResult[]; learned?: string[] } | null;
+/** An answer the server has already checked (and, for the daily quiz, locked in). */
+export type Checked = { chosen: number; answer_index: number; correct: boolean; explanation: string };
 
 export function QuizClient({
   questions,
   past,
   streak,
+  locked = {},
+  check,
   submit: submitAnswers,
 }: {
   questions: QuizQuestion[];
   past: Past;
   /** null for the weekly recap, which doesn't count toward the streak. */
   streak: number | null;
+  /** Answers already locked in earlier today (e.g. from the swipe feed or before a reload). */
+  locked?: Record<string, Checked>;
+  check: (id: string, chosen: number) => Promise<CheckResult>;
   submit: (answers: Record<string, number>) => Promise<QuizResult>;
 }) {
-  const [step, setStep] = useState(0);
-  const [answers, setAnswers] = useState<Record<string, number>>({});
+  const firstOpen = questions.findIndex((q) => !locked[q.id]);
+  const [step, setStep] = useState(firstOpen === -1 ? questions.length - 1 : firstOpen);
+  const [checked, setChecked] = useState<Record<string, Checked>>(locked);
+  const [learned, setLearned] = useState<string[]>([]);
   const [result, setResult] = useState<Past>(past);
   const [finalStreak, setFinalStreak] = useState(streak);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
-  if (result) return <Results questions={questions} result={result} streak={finalStreak} />;
+  if (result) return <Results questions={questions} result={{ ...result, learned: [...learned, ...(result.learned ?? [])] }} streak={finalStreak} />;
 
   const q = questions[step];
-  const chosen = answers[q.id];
+  const done = checked[q.id];
   const last = step === questions.length - 1;
+  const allDone = questions.every((x) => checked[x.id]);
+
+  const pick = (i: number) =>
+    start(async () => {
+      setError(null);
+      const r = await check(q.id, i);
+      if (!r.ok) return setError(r.error);
+      setChecked((c) => ({ ...c, [q.id]: { chosen: r.chosen, answer_index: r.answer_index, correct: r.correct, explanation: r.explanation } }));
+      if (r.learned.length) setLearned((l) => [...l, ...r.learned]);
+    });
 
   const submit = () =>
     start(async () => {
+      const answers = Object.fromEntries(Object.entries(checked).map(([id, c]) => [id, c.chosen]));
       const r = await submitAnswers(answers);
       if (!r.ok) return setError(r.error);
       setFinalStreak(r.streak);
@@ -44,55 +64,81 @@ export function QuizClient({
   return (
     <div className="mt-6">
       <div className="mb-3 flex items-center gap-1.5" aria-label={`Question ${step + 1} of ${questions.length}`}>
-        {questions.map((_, i) => (
-          <span key={i} className={`h-1.5 flex-1 rounded-full ${i <= step ? "bg-signal" : "bg-line"}`} />
-        ))}
+        {questions.map((x, i) => {
+          const c = checked[x.id];
+          return <span key={x.id} className={`h-1.5 flex-1 rounded-full ${c ? (c.correct ? "bg-up" : "bg-down") : i === step ? "bg-signal" : "bg-line"}`} />;
+        })}
       </div>
       <div className="card p-5 sm:p-6">
         <p className="text-xs text-muted">
           Question {step + 1} of {questions.length} · from “{q.story.headline}”
         </p>
         <h2 className="mt-2 font-serif text-2xl font-semibold leading-snug">{q.question}</h2>
-        <div className="mt-5 space-y-2.5" role="radiogroup">
-          {q.options.map((opt, i) => (
-            <button
-              key={i}
-              type="button"
-              role="radio"
-              aria-checked={chosen === i}
-              onClick={() => setAnswers({ ...answers, [q.id]: i })}
-              className={`flex w-full items-start gap-3 rounded-xl border px-4 py-3 text-left transition ${
-                chosen === i ? "border-signal bg-signal-soft" : "border-line hover:bg-chip"
-              }`}
-            >
-              <span className={`mt-0.5 grid size-6 shrink-0 place-items-center rounded-full border text-xs font-bold ${chosen === i ? "border-signal bg-signal text-paper" : "border-line"}`}>
-                {"ABCD"[i]}
-              </span>
-              <span className="leading-relaxed">{opt}</span>
-            </button>
-          ))}
-        </div>
+        <Choices options={q.options} checked={done} pending={pending} onPick={pick} />
+        {done && <Feedback checked={done} learned={learned} />}
         {error && <p className="mt-4 text-sm text-down">{error}</p>}
         <div className="mt-6 flex justify-between gap-3">
-          <button type="button" className="btn btn-ghost" disabled={step === 0} onClick={() => setStep(step - 1)}>
+          <button type="button" className="btn btn-ghost" disabled={step === 0 || pending} onClick={() => setStep(step - 1)}>
             Back
           </button>
-          {last ? (
-            <button
-              type="button"
-              className="btn btn-primary"
-              disabled={pending || Object.keys(answers).length < questions.length}
-              onClick={submit}
-            >
-              {pending ? "Checking…" : "See my score"}
+          {last || allDone ? (
+            <button type="button" className="btn btn-primary" disabled={pending || !allDone} onClick={submit}>
+              {pending && allDone ? "Saving…" : "See my score"}
             </button>
           ) : (
-            <button type="button" className="btn btn-primary" disabled={chosen === undefined} onClick={() => setStep(step + 1)}>
+            <button type="button" className="btn btn-primary" disabled={!done || pending} onClick={() => setStep(step + 1)}>
               Next
             </button>
           )}
         </div>
       </div>
+    </div>
+  );
+}
+
+/** The four answer buttons. Before checking they're pickable; after, they show right and wrong. */
+export function Choices({ options, checked, pending, onPick }: { options: string[]; checked?: Checked; pending: boolean; onPick: (i: number) => void }) {
+  return (
+    <div className="mt-5 space-y-2.5" role="radiogroup">
+      {options.map((opt, i) => {
+        const right = checked && i === checked.answer_index;
+        const wrongPick = checked && i === checked.chosen && !checked.correct;
+        const tone = right ? "border-up bg-signal-soft" : wrongPick ? "border-down bg-chip" : checked ? "border-line opacity-60" : "border-line hover:bg-chip";
+        return (
+          <button
+            key={i}
+            type="button"
+            role="radio"
+            aria-checked={checked?.chosen === i}
+            disabled={!!checked || pending}
+            onClick={() => onPick(i)}
+            className={`flex w-full items-start gap-3 rounded-xl border px-4 py-3 text-left transition disabled:cursor-default ${tone} ${pending && !checked ? "animate-pulse" : ""}`}
+          >
+            <span
+              className={`mt-0.5 grid size-6 shrink-0 place-items-center rounded-full border text-xs font-bold ${
+                right ? "border-up bg-up text-paper" : wrongPick ? "border-down bg-down text-paper" : "border-line"
+              }`}
+            >
+              {right ? <Check className="size-3.5" /> : wrongPick ? <X className="size-3.5" /> : "ABCD"[i]}
+            </span>
+            <span className="leading-relaxed">{opt}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** "Correct!" / "Not quite" with the one-line explanation, shown right after an answer is checked. */
+export function Feedback({ checked, learned = [] }: { checked: Checked; learned?: string[] }) {
+  return (
+    <div role="status" className={`mt-4 rounded-xl border-l-4 p-4 text-sm leading-relaxed ${checked.correct ? "border-up bg-signal-soft" : "border-down bg-chip"}`}>
+      <p className={`flex items-center gap-1.5 font-semibold ${checked.correct ? "text-up" : "text-down"}`}>
+        {checked.correct ? <Check className="size-4" /> : <X className="size-4" />}
+        {checked.correct ? "Correct!" : "Not quite."}
+      </p>
+      <p className="mt-1 text-ink-2">{checked.explanation}</p>
+      {checked.correct && learned.length > 0 && <p className="mt-1.5 text-xs text-muted">New word learned: {learned.at(-1)}</p>}
     </div>
   );
 }
