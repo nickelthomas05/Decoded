@@ -3,10 +3,12 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { Check, Flame, X } from "lucide-react";
+import { LevelCard } from "@/components/LevelCard";
+import type { Progress } from "@/lib/levels";
 import type { CheckResult, QuestionResult, QuizResult } from "./actions";
 
 export type QuizQuestion = { id: string; question: string; options: string[]; story: { id: string; headline: string } };
-type Past = { score: number; total: number; results: QuestionResult[]; learned?: string[] } | null;
+type Past = { score: number; total: number; results: QuestionResult[]; learned?: string[]; progress?: Progress; leveledUp?: boolean } | null;
 /** An answer the server has already checked (and, for the daily quiz, locked in). */
 export type Checked = { chosen: number; answer_index: number; correct: boolean; explanation: string };
 
@@ -58,7 +60,7 @@ export function QuizClient({
       const r = await submitAnswers(answers);
       if (!r.ok) return setError(r.error);
       setFinalStreak(r.streak);
-      setResult({ score: r.score, total: r.total, results: r.results, learned: r.learned });
+      setResult({ score: r.score, total: r.total, results: r.results, learned: r.learned, progress: r.progress, leveledUp: r.leveledUp });
     });
 
   return (
@@ -166,6 +168,12 @@ function Results({ questions, result, streak }: { questions: QuizQuestion[]; res
           </p>
         </div>
       </div>
+      {result.leveledUp && result.progress && (
+        <p className="card border-signal bg-signal-soft p-4 text-center font-serif text-xl font-semibold">
+          Level up! You&apos;re now level {result.progress.level}: {result.progress.name}.
+        </p>
+      )}
+      {result.progress && <LevelCard progress={result.progress} compact />}
       {result.learned && result.learned.length > 0 && (
         <div className="card p-5">
           <p className="label">Words you&apos;ve learned</p>

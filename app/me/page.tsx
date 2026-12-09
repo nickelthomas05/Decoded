@@ -3,7 +3,8 @@ import Link from "next/link";
 import { Flame, Sparkles, Trophy } from "lucide-react";
 import { LevelSwitch } from "@/components/LevelSwitch";
 import { prettyDate } from "@/lib/dates";
-import { getLevel, getViewer } from "@/lib/data";
+import { LevelCard } from "@/components/LevelCard";
+import { getLearnedTerms, getLevel, getProgress, getViewer } from "@/lib/data";
 import { KNOWLEDGE_LABEL } from "@/lib/onboarding";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "../login/actions";
@@ -14,10 +15,13 @@ export default async function Me({ searchParams }: { searchParams: Promise<Recor
   const [viewer, sp] = await Promise.all([getViewer(), searchParams]);
   if (!viewer.user) redirect("/login?next=/me");
   const db = await createClient();
-  const [{ data: attempts }, level] = await Promise.all([
+  const [{ data: attempts }, level, progress, learned] = await Promise.all([
     db.from("quiz_attempts").select("feed_date, score, total").order("feed_date", { ascending: false }).limit(14),
     getLevel(),
+    getProgress(viewer.profile?.knowledge_level ?? null),
+    getLearnedTerms(),
   ]);
+  const SHOW_WORDS = 30;
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
@@ -59,6 +63,8 @@ export default async function Me({ searchParams }: { searchParams: Promise<Recor
         )}
       </section>
 
+      {progress && <LevelCard progress={progress} />}
+
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="card bg-signal-soft p-5">
           <Flame className="size-6 text-signal" />
@@ -91,6 +97,25 @@ export default async function Me({ searchParams }: { searchParams: Promise<Recor
         <h2 className="font-serif text-xl font-semibold">Reading level</h2>
         <p className="mb-3 mt-1 text-sm text-ink-2">Which version of each story you see first. You can switch on any story.</p>
         <LevelSwitch level={viewer.plus ? level : "simple"} plus={viewer.plus} />
+      </section>
+
+      <section className="card p-5">
+        <h2 className="font-serif text-xl font-semibold">Words you&apos;ve learned{learned.length > 0 && ` (${learned.length})`}</h2>
+        {learned.length ? (
+          <>
+            <p className="mt-1 text-sm text-ink-2">Stories stop highlighting these for you. Tap a word in any story to bring its highlight back.</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {learned.slice(0, SHOW_WORDS).map((t) => (
+                <Link key={t.slug} href={`/glossary#${t.slug}`} title={t.definition} className="chip hover:bg-signal-soft">
+                  {t.term}
+                </Link>
+              ))}
+              {learned.length > SHOW_WORDS && <span className="chip text-muted">+{learned.length - SHOW_WORDS} more</span>}
+            </div>
+          </>
+        ) : (
+          <p className="mt-2 text-sm text-ink-2">None yet. Get a quiz question right and the words it tests show up here.</p>
+        )}
       </section>
 
       <section className="card p-5">

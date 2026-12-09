@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { addDays, feedDate } from "./dates";
 import { DAILY_MAX_STORIES } from "./feed";
 import { FREE_ARCHIVE_DAYS, FREE_GLOSSARY_LIMIT } from "./plans";
+import { progressFor, type Progress } from "./levels";
 import { liveStreak } from "./streak";
 import { createAdminClient, createClient, supabaseConfigured } from "./supabase/server";
 import type { Term } from "./terms";
@@ -202,4 +203,38 @@ export async function getLearnedSlugs(slugs?: string[]): Promise<string[]> {
   }
   const { data } = await query;
   return (data ?? []).map((r) => r.term_slug as string);
+}
+
+/**
+ * The signed-in reader's knowledge level. Right answers come from finished daily quizzes,
+ * plus answers already locked in for a quiz that isn't finished yet. Weekly recap practice doesn't count.
+ */
+export async function getProgress(knowledge: string | null = null): Promise<Progress | null> {
+  if (!supabaseConfigured()) return null;
+  const db = await createClient();
+  const {
+    data: { user },
+  } = await db.auth.getUser();
+  if (!user) return null;
+  const [{ count: words }, { data: attempts }, { data: responses }] = await Promise.all([
+    db.from("learned_terms").select("term_slug", { count: "exact", head: true }).eq("user_id", user.id),
+    db.from("quiz_attempts").select("feed_date, score").eq("user_id", user.id),
+    db.from("quiz_responses").select("feed_date").eq("user_id", user.id).eq("correct", true),
+  ]);
+  const finished = new Set((attempts ?? []).map((a) => a.feed_date as string));
+  const correct =
+    (attempts ?? []).reduce((n, a) => n + (a.score as number), 0) + (responses ?? []).filter((r) => !finished.has(r.feed_date as string)).length;
+  return progressFor({ wordsLearned: words ?? 0, correctAnswers: correct, knowledge });
+}
+
+/** Every term the signed-in reader has learned, newest first. */
+export async function getLearnedTerms(): Promise<(Term & { learned_at: string })[]> {
+  if (!supabaseConfigured()) return [];
+  const db = await createClient();
+  const {
+    data: { user },
+  } = await db.auth.getUser();
+  if (!user) return [];
+  const { data } = await db.from("learned_terms").select("learned_at, terms(slug, term, definition)").eq("user_id", user.id).order("learned_at", { ascending: false });
+  return ((data ?? []) as unknown as { learned_at: string; terms: Term | null }[]).flatMap((r) => (r.terms ? [{ ...r.terms, learned_at: r.learned_at }] : []));
 }

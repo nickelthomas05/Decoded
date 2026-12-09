@@ -1,10 +1,11 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Search } from "lucide-react";
+import { Check, Search } from "lucide-react";
 import type { Term } from "@/lib/terms";
 
-export function GlossaryList({ terms, searchable }: { terms: Term[]; searchable: boolean }) {
+export function GlossaryList({ terms, searchable, learned = [] }: { terms: Term[]; searchable: boolean; learned?: string[] }) {
+  const known = useMemo(() => new Set(learned), [learned]);
   const [q, setQ] = useState("");
   const groups = useMemo(() => {
     const needle = q.trim().toLowerCase();
@@ -36,7 +37,14 @@ export function GlossaryList({ terms, searchable }: { terms: Term[]; searchable:
             <dl className="space-y-3">
               {list.map((t) => (
                 <div key={t.slug} id={t.slug} className="card scroll-mt-24 p-4 target:border-signal">
-                  <dt className="font-semibold">{t.term}</dt>
+                  <dt className="flex flex-wrap items-center gap-2 font-semibold">
+                    {t.term}
+                    {known.has(t.slug) && (
+                      <span className="chip bg-signal-soft text-signal">
+                        <Check className="size-3" /> Learned
+                      </span>
+                    )}
+                  </dt>
                   <dd className="mt-1 leading-relaxed text-ink-2">{t.definition}</dd>
                 </div>
               ))}

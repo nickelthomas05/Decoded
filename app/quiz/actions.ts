@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { addDays, feedDate } from "@/lib/dates";
-import { getViewer, latestFeedDate } from "@/lib/data";
+import { getProgress, getViewer, latestFeedDate } from "@/lib/data";
+import { LEVELS, POINTS, type Progress } from "@/lib/levels";
 import { pickDailyQuiz } from "@/lib/feed";
 import { nextStreak } from "@/lib/streak";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
@@ -11,7 +12,7 @@ import { termsTestedBy, type Term } from "@/lib/terms";
 
 export type QuestionResult = { id: string; chosen: number; answer_index: number; correct: boolean; explanation: string };
 export type QuizResult =
-  | { ok: true; score: number; total: number; streak: number | null; results: QuestionResult[]; learned?: string[] }
+  | { ok: true; score: number; total: number; streak: number | null; results: QuestionResult[]; learned?: string[]; progress?: Progress; leveledUp?: boolean }
   | { ok: false; error: string };
 
 const Answers = z.record(z.string().uuid(), z.number().int().min(0).max(3));
@@ -118,8 +119,22 @@ export async function submitQuiz(raw: Record<string, number>): Promise<QuizResul
 
   const learned = await recordLearned(user.id, questions.map((q) => ({ ...q, terms: termsOf(q.stories) })), results);
 
+  // Level after this quiz, and whether today's quiz (answers + words learned while playing) pushed it up a level.
+  const { data: prof } = await admin.from("profiles").select("knowledge_level").eq("id", user.id).single();
+  const progress = (await getProgress((prof?.knowledge_level as string | null) ?? null)) ?? undefined;
+  let leveledUp = false;
+  if (progress) {
+    const { data: first } = await admin.from("quiz_responses").select("created_at").eq("user_id", user.id).eq("feed_date", date).order("created_at").limit(1).maybeSingle();
+    const { count: wordsToday } = first
+      ? await admin.from("learned_terms").select("term_slug", { count: "exact", head: true }).eq("user_id", user.id).gte("learned_at", first.created_at as string)
+      : { count: learned.length };
+    const before = progress.points - score * POINTS.correct - (wordsToday ?? 0) * POINTS.word;
+    const levelBefore = LEVELS.findLast((l) => before >= l.points)?.level ?? 1;
+    leveledUp = progress.level > levelBefore;
+  }
+
   revalidatePath("/", "layout");
-  return { ok: true, score, total: results.length, streak: next.current, results, learned };
+  return { ok: true, score, total: results.length, streak: next.current, results, learned, progress, leveledUp };
 }
 
 /** Grade the weekly recap (Plus only). It's practice: nothing is saved and the streak is untouched. */

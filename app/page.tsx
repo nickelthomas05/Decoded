@@ -6,6 +6,8 @@ import { getBriefing, getViewer, latestFeedDate, termOfTheDay } from "@/lib/data
 import { getGauges } from "@/lib/market";
 import { supabaseConfigured } from "@/lib/supabase/server";
 import { KNOWLEDGE_LABEL, pickForYou } from "@/lib/onboarding";
+import { LevelCard } from "@/components/LevelCard";
+import { getProgress } from "@/lib/data";
 
 const TOP_COUNT = 7;
 
@@ -24,6 +26,7 @@ export default async function Home() {
   const top = stories.slice(0, TOP_COUNT);
   const more = stories.slice(TOP_COUNT);
   const profile = viewer.profile;
+  const progress = viewer.user ? await getProgress(profile?.knowledge_level ?? null) : null;
   const forYou = pickForYou(stories, profile?.topics ?? []);
 
   return (
@@ -107,6 +110,7 @@ export default async function Home() {
       <aside className="space-y-4">
         <WeatherCard gauges={gauges} />
         <StreakCard signedIn={!!viewer.user} streak={viewer.streak} doneToday={viewer.profile?.last_quiz_date === today} />
+        {progress && <LevelCard progress={progress} compact />}
         <TermOfTheDay term={term} />
         {viewer.authEnabled && !viewer.plus && <PlusSideCard />}
         <section className="rounded-2xl border border-dashed border-line p-5 text-sm leading-relaxed text-ink-2">

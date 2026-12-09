@@ -1,12 +1,12 @@
 import { GlossaryList } from "@/components/GlossaryList";
 import { PlusPrompt } from "@/components/PlusPrompt";
-import { getGlossary, getViewer } from "@/lib/data";
+import { getGlossary, getLearnedSlugs, getViewer } from "@/lib/data";
 
 export const metadata = { title: "Glossary · Decoded" };
 
 export default async function Glossary() {
   const viewer = await getViewer();
-  const { terms, total } = await getGlossary(viewer.plus);
+  const [{ terms, total }, learned] = await Promise.all([getGlossary(viewer.plus), viewer.user ? getLearnedSlugs() : Promise.resolve([] as string[])]);
   const hidden = total - terms.length;
   return (
     <div className="mx-auto max-w-3xl">
@@ -19,7 +19,7 @@ export default async function Glossary() {
             ? `Every term we've explained in a story so far. ${total} and counting.`
             : `The ${terms.length} newest terms from our stories${hidden > 0 ? `, out of ${total}` : ""}.`}
       </p>
-      <GlossaryList terms={terms} searchable={viewer.plus} />
+      <GlossaryList terms={terms} searchable={viewer.plus} learned={learned} />
       {!viewer.plus && hidden > 0 && (
         <PlusPrompt
           className="mt-8"
