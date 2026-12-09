@@ -139,7 +139,7 @@ body {
   box-shadow: 0 0 0 3px var(--signal-soft);
 }
 
-/* Market strip: tickers glide right to left. Pauses on hover, keyboard focus, or while a note is open. */
+/* Market strip: tickers glide right to left. Pauses for the mouse, keyboard focus, or an open note (handled in MarketStrip). */
 .ticker-window {
   overflow: hidden;
   mask-image: linear-gradient(to right, transparent, #000 24px, #000 calc(100% - 24px), transparent);
@@ -149,8 +149,7 @@ body {
   width: max-content;
   animation: ticker-slide 30s linear infinite;
 }
-.ticker-window:hover .ticker-track,
-.ticker-window:focus-within .ticker-track,
+.ticker-window:has(:focus-visible) .ticker-track,
 .ticker-track.is-paused {
   animation-play-state: paused;
 }

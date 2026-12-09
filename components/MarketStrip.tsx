@@ -1,17 +1,45 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { HelpCircle, Search } from "lucide-react";
 import { StockSearch } from "./StockSearch";
 import { marketWeather, type Gauge } from "@/lib/weather";
 
 const REFRESH_MS = 60_000;
+const RESUME_MS = 1_000; // after a note closes or the mouse leaves, wait this long before the tickers move again
+// Gauges that follow an index or price through a stand-in fund; the rest are single company stocks.
+const isProxy = (symbol: string) => symbol.startsWith("BINANCE:") || ["SPY", "QQQ", "DIA", "GLD", "USO"].includes(symbol);
 
 /** Slim live strip: the market's mood in one word, each gauge with a tap-to-explain note, and a stock search button. */
 export function MarketStrip({ initial }: { initial: Gauge[] }) {
   const [gauges, setGauges] = useState(initial);
   const [open, setOpen] = useState<string | null>(null);
   const [searching, setSearching] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const [resting, setResting] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+
+  // Tapping or clicking anywhere outside the strip closes an open note so the tickers can move again.
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => {
+      if (!root.current || root.current.contains(e.target as Node)) return;
+      setOpen(null);
+      // Let go of the tapped ticker too, or keyboard focus would keep the strip paused.
+      if (root.current.contains(document.activeElement)) (document.activeElement as HTMLElement).blur();
+    };
+    document.addEventListener("pointerdown", away);
+    return () => document.removeEventListener("pointerdown", away);
+  }, [open]);
+
+  // Once nothing is holding it (no open note, mouse gone), pause a beat, then start moving again.
+  const holding = !!open || hovered;
+  useEffect(() => {
+    if (holding) return setResting(true);
+    const id = setTimeout(() => setResting(false), RESUME_MS);
+    return () => clearTimeout(id);
+  }, [holding]);
+  const paused = holding || resting;
 
   useEffect(() => {
     const tick = async () => {
@@ -35,7 +63,7 @@ export function MarketStrip({ initial }: { initial: Gauge[] }) {
   const active = gauges.find((g) => g.symbol === open);
 
   return (
-    <div className="border-b border-line bg-paper">
+    <div ref={root} className="border-b border-line bg-paper">
       <div className="mx-auto flex max-w-6xl items-center gap-2 px-4 py-2 text-sm sm:px-6">
         <div className="flex min-w-0 flex-1 items-center gap-2">
           {gauges.length > 0 && (
@@ -49,9 +77,13 @@ export function MarketStrip({ initial }: { initial: Gauge[] }) {
           )}
           {mood && <span className="chip hidden shrink-0 sm:inline-flex">Mood: {mood.title}</span>}
           {gauges.length > 0 && (
-            <div className="ticker-window min-w-0 flex-1">
+            <div
+              className="ticker-window min-w-0 flex-1"
+              onPointerEnter={(e) => e.pointerType === "mouse" && setHovered(true)}
+              onPointerLeave={(e) => e.pointerType === "mouse" && setHovered(false)}
+            >
               {/* Two copies side by side, slid left by one copy's width, so the loop never shows a gap. */}
-              <div className={`ticker-track ${open ? "is-paused" : ""}`} style={{ animationDuration: `${Math.max(20, gauges.length * 6)}s` }}>
+              <div className={`ticker-track ${paused ? "is-paused" : ""}`} style={{ animationDuration: `${Math.max(20, gauges.length * 6)}s` }}>
                 {[0, 1].map((copy) => (
                   <div key={copy} className="flex shrink-0 items-center gap-1 pr-1 sm:gap-2 sm:pr-2" aria-hidden={copy === 1 || undefined}>
                     {mood && <span className="chip shrink-0 sm:hidden">{mood.title}</span>}
@@ -106,7 +138,8 @@ export function MarketStrip({ initial }: { initial: Gauge[] }) {
             <span className="font-semibold text-ink">{active.label}: </span>
             {active.what}{" "}
             <span className="text-muted">
-              {active.changePct >= 0 ? "Up" : "Down"} {Math.abs(active.changePct).toFixed(2)}% today, tracked with {active.symbol.replace("BINANCE:", "")} at $
+              {active.changePct >= 0 ? "Up" : "Down"} {Math.abs(active.changePct).toFixed(2)}% today,{" "}
+              {isProxy(active.symbol) ? `tracked with ${active.symbol.replace("BINANCE:", "")} at` : `${active.symbol} shares at`} $
               {active.price.toLocaleString("en-US", { maximumFractionDigits: 2 })}.
             </span>
           </p>
