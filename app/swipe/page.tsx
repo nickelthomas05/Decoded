@@ -7,7 +7,8 @@ import { checkAnswer } from "../quiz/actions";
 import { lockedAnswers } from "../quiz/locked";
 import { SwipeFeed, type SwipeQuestion } from "./SwipeFeed";
 
-export const metadata = { title: "Swipe · Decoded", description: "Today's financial news, one card at a time." };
+// Hidden for now: not linked from the menu. Add { href: "/swipe", label: "Swipe" } back to NAV in components/Header.tsx to bring it back.
+export const metadata = { title: "Swipe · Decoded", description: "Today's financial news, one card at a time.", robots: { index: false } };
 
 export default async function SwipePage() {
   const date = await latestFeedDate();
