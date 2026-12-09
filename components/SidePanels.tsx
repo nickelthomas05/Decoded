@@ -78,3 +78,44 @@ export function PlusSideCard() {
     </section>
   );
 }
+
+/**
+ * Phones only: the sidebar's quick cards as one swipeable row under the headline, so they aren't buried below every story.
+ */
+export function GlanceRow({ gauges, term, signedIn, streak, doneToday }: { gauges: Gauge[]; term: Term | null; signedIn: boolean; streak: number; doneToday: boolean }) {
+  const spy = gauges.find((g) => g.symbol === "SPY");
+  const w = spy ? marketWeather(spy.changePct) : null;
+  const Icon = w ? ICONS[w.kind] : null;
+  const tile = "card flex w-[15.5rem] shrink-0 snap-start flex-col p-4";
+  return (
+    <div className="no-scrollbar -mx-4 mb-6 flex snap-x gap-3 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6 lg:hidden" aria-label="Today at a glance">
+      <Link href={signedIn ? "/quiz" : "/login?next=/quiz"} className={`${tile} bg-signal-soft hover:border-signal`}>
+        <p className="label">Daily quiz</p>
+        <p className="mt-1.5 flex items-center gap-1.5 font-serif text-xl font-semibold">
+          <Flame className="size-5 text-signal" />
+          {signedIn ? `${streak}-day streak` : "Build a streak"}
+        </p>
+        <p className="mt-auto pt-2 text-sm font-semibold text-signal">{doneToday ? "See your results →" : signedIn ? "Take today's quiz →" : "Sign in to play →"}</p>
+      </Link>
+      {w && Icon && (
+        <div className={tile}>
+          <p className="label">Market weather</p>
+          <p className="mt-1.5 flex items-center gap-1.5 font-serif text-xl font-semibold">
+            <Icon className="size-5 text-signal" strokeWidth={1.8} />
+            {w.title}
+          </p>
+          <p className="mt-1 line-clamp-2 text-sm leading-snug text-ink-2">{w.line}</p>
+        </div>
+      )}
+      {term && (
+        <Link href={`/glossary#${term.slug}`} className={`${tile} hover:border-signal`}>
+          <p className="label">Term of the day</p>
+          <p className="mt-1.5 font-serif text-xl font-semibold">
+            <span className="term">{term.term}</span>
+          </p>
+          <p className="mt-1 line-clamp-2 text-sm leading-snug text-ink-2">{term.definition}</p>
+        </Link>
+      )}
+    </div>
+  );
+}
