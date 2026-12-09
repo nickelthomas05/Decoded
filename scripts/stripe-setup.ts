@@ -1,41 +1,56 @@
-// One-time (safe to re-run) Stripe setup for Decoded Plus: product, monthly price, Customer Portal config.
+// One-time (safe to re-run) Stripe setup for Decoded Plus: product, monthly + yearly prices, Customer Portal config.
 // Usage: npm run stripe:setup
 import Stripe from "stripe";
-import { PLUS, PLUS_FEATURES } from "../lib/plans";
+import { PLUS, PLUS_FEATURES, PLUS_PRICES } from "../lib/plans";
 
 const key = process.env.FNT_STRIPE_SECRET_KEY || process.env.STRIPE_SECRET_KEY;
 if (!key) throw new Error("Set STRIPE_SECRET_KEY in .env.local first");
 if (/^(sk|rk)_live/.test(key)) throw new Error("Refusing to run setup against a live-mode key");
 const stripe = new Stripe(key);
 
-async function ensurePrice() {
-  const existing = await stripe.prices.list({ lookup_keys: [PLUS.lookupKey], expand: ["data.product"], limit: 1 });
-  if (existing.data[0]) {
-    console.log(`✓ ${PLUS.name}: ${existing.data[0].id} already exists`);
-    return;
+/** Makes sure the Plus product and both prices exist. Returns the product and price ids. */
+async function ensurePrices(): Promise<{ product: string; prices: string[] }> {
+  let product: string | undefined;
+  const ids: string[] = [];
+  for (const [billing, plan] of Object.entries(PLUS_PRICES)) {
+    const existing = await stripe.prices.list({ lookup_keys: [plan.lookupKey], limit: 1 });
+    const found = existing.data[0];
+    if (found) {
+      product ??= typeof found.product === "string" ? found.product : found.product.id;
+      ids.push(found.id);
+      console.log(`✓ ${PLUS.name} (${billing}): ${found.id} already exists`);
+      continue;
+    }
+    product ??= (
+      await stripe.products.create({ name: PLUS.name, description: PLUS_FEATURES.slice(1).join(" · "), metadata: { app: "decoded" } })
+    ).id;
+    const price = await stripe.prices.create({
+      product,
+      currency: "usd",
+      unit_amount: plan.priceCents,
+      recurring: { interval: plan.interval },
+      lookup_key: plan.lookupKey,
+      metadata: { app: "decoded" },
+    });
+    ids.push(price.id);
+    console.log(`+ ${PLUS.name} (${billing}): created ${price.id} on ${product}`);
   }
-  const product = await stripe.products.create({
-    name: PLUS.name,
-    description: PLUS_FEATURES.slice(1).join(" · "),
-    metadata: { app: "decoded" },
-  });
-  const price = await stripe.prices.create({
-    product: product.id,
-    currency: "usd",
-    unit_amount: PLUS.priceCents,
-    recurring: { interval: PLUS.interval },
-    lookup_key: PLUS.lookupKey,
-    metadata: { app: "decoded" },
-  });
-  console.log(`+ ${PLUS.name}: created ${price.id} on ${product.id}`);
+  return { product: product!, prices: ids };
 }
 
-async function ensurePortal() {
+async function ensurePortal(plus: { product: string; prices: string[] }) {
   const features: Stripe.BillingPortal.ConfigurationCreateParams.Features = {
     customer_update: { enabled: true, allowed_updates: ["email"] },
     invoice_history: { enabled: true },
     payment_method_update: { enabled: true },
     subscription_cancel: { enabled: true, mode: "at_period_end" },
+    // Members can switch between monthly and yearly; Stripe credits the unused time.
+    subscription_update: {
+      enabled: true,
+      default_allowed_updates: ["price"],
+      proration_behavior: "create_prorations",
+      products: [{ product: plus.product, prices: plus.prices }],
+    },
   };
   const configs = await stripe.billingPortal.configurations.list({ active: true, limit: 100 });
   const ours = configs.data.find((c) => c.metadata?.app === "decoded");
@@ -54,8 +69,8 @@ async function ensurePortal() {
 }
 
 async function main() {
-  await ensurePrice();
-  const portalId = await ensurePortal();
+  const plus = await ensurePrices();
+  const portalId = await ensurePortal(plus);
   console.log(`\nAdd to .env.local: STRIPE_PORTAL_CONFIGURATION_ID=${portalId}`);
 }
 

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getViewer } from "@/lib/data";
+import { isBilling } from "@/lib/plans";
 import { siteUrl } from "@/lib/site";
 import { ensureCustomer, getStripe, plusPriceId } from "@/lib/stripe";
 
@@ -16,7 +17,9 @@ export async function POST(req: Request) {
   try {
     const customer = await ensureCustomer(viewer.user.id, viewer.user.email);
     step = "price";
-    const price = await plusPriceId();
+    const form = await req.formData().catch(() => null);
+    const plan = form?.get("plan");
+    const price = await plusPriceId(isBilling(plan) ? plan : "monthly");
     step = "session";
     const session = await getStripe().checkout.sessions.create({
       mode: "subscription",

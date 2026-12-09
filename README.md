@@ -23,7 +23,7 @@ The app itself never calls an AI API.
 
 A scheduled **Claude Code** task runs several times a day on this PC (7 a.m. to 10 p.m. Central, every 3 hours), using your Claude plan, so no API key is needed. It follows [DAILY_BRIEFING.md](DAILY_BRIEFING.md):
 
-1. `npm run briefing:fetch` pulls fresh free-source news from Finnhub. It skips anything already published and writes `briefings/<date>/candidates.json`. Each run may add up to 8 stories, and a day holds up to 30 (see `lib/feed.ts`).
+1. `npm run briefing:fetch` pulls fresh free-source news from Finnhub. It skips anything already published and writes `briefings/<date>/candidates.json`. Each run may add up to 10 stories, and a day holds up to 45 (see `lib/feed.ts`).
 2. Claude picks the top stories. It writes `briefings/<date>/briefing.json` with these parts for each story:
    - the plain-English versions
    - the "why it matters" bullets

@@ -1,10 +1,10 @@
 // How the feed fills up over a day. Shared by the fetch script, the pages and the quiz.
 
 /** Most stories one feed date can hold. The briefing grows through the day until it reaches this. */
-export const DAILY_MAX_STORIES = 30;
+export const DAILY_MAX_STORIES = 45;
 
 /** Most stories one scheduled run may add, so each update stays focused on what's new. */
-export const PER_RUN_MAX_STORIES = 8;
+export const PER_RUN_MAX_STORIES = 10;
 
 /** How many stories the daily quiz draws from (one question each). */
 export const DAILY_QUIZ_SIZE = 8;

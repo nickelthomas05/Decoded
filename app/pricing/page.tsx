@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Check, Sparkles } from "lucide-react";
 import { getViewer } from "@/lib/data";
-import { formatPrice, FREE_FEATURES, PLUS, PLUS_FEATURES } from "@/lib/plans";
+import { FREE_FEATURES, PLUS, PLUS_FEATURES } from "@/lib/plans";
+import { PlanPicker } from "./PlanPicker";
 import { stripeConfigured, stripeTestMode } from "@/lib/stripe";
 
 export const metadata = { title: "Decoded Plus" };
@@ -45,27 +46,8 @@ export default async function Pricing({ searchParams }: { searchParams: Promise<
             <Sparkles className="size-3" /> Plus
           </span>
           <p className="font-serif text-2xl font-semibold">{PLUS.name}</p>
-          <p className="mt-1 text-3xl font-semibold">
-            {formatPrice(PLUS.priceCents)}
-            <span className="text-base font-normal text-muted"> / month</span>
-          </p>
+          <PlanPicker status={viewer.plus ? "member" : !viewer.user ? "signed-out" : billing ? "ready" : "unconfigured"} />
           <Features items={PLUS_FEATURES} />
-          {viewer.plus ? (
-            <form action="/api/stripe/portal" method="post" className="mt-6">
-              <button className="btn btn-ghost w-full">You&apos;re a member · Manage billing</button>
-            </form>
-          ) : !viewer.user ? (
-            <Link href="/login?next=/pricing" className="btn btn-primary mt-6 w-full">
-              Sign in to join
-            </Link>
-          ) : billing ? (
-            <form action="/api/stripe/checkout" method="post" className="mt-6">
-              <button className="btn btn-primary w-full">Join Plus</button>
-            </form>
-          ) : (
-            <p className="mt-6 text-sm text-down">Payments aren&apos;t set up yet. Add the Stripe keys to .env.local (see README).</p>
-          )}
-          <p className="mt-3 text-center text-xs text-muted">Cancel any time. You keep Plus until the end of the month you paid for.</p>
         </section>
       </div>
 

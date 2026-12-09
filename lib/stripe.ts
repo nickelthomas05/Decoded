@@ -1,7 +1,7 @@
 import "server-only";
 import Stripe from "stripe";
 import { env } from "./env";
-import { PLUS } from "./plans";
+import { PLUS_PRICES, type Billing } from "./plans";
 import { createAdminClient } from "./supabase/server";
 
 let client: Stripe | null = null;
@@ -17,10 +17,11 @@ export function getStripe(): Stripe {
 export const stripeConfigured = () => Boolean(env.stripeSecretKey);
 export const stripeTestMode = () => /^(sk|rk)_test/.test(env.stripeSecretKey ?? "");
 
-export async function plusPriceId(): Promise<string> {
-  const prices = await getStripe().prices.list({ lookup_keys: [PLUS.lookupKey], active: true, limit: 1 });
+export async function plusPriceId(billing: Billing = "monthly"): Promise<string> {
+  const { lookupKey } = PLUS_PRICES[billing];
+  const prices = await getStripe().prices.list({ lookup_keys: [lookupKey], active: true, limit: 1 });
   const price = prices.data[0];
-  if (!price) throw new Error(`No active Stripe price with lookup_key ${PLUS.lookupKey}. Run npm run stripe:setup`);
+  if (!price) throw new Error(`No active Stripe price with lookup_key ${lookupKey}. Run npm run stripe:setup`);
   return price.id;
 }
 
@@ -56,7 +57,8 @@ export async function syncSubscription(sub: Stripe.Subscription): Promise<void> 
   if (!userId) throw new Error(`No app user for Stripe customer ${customerId}`);
 
   const item = sub.items.data[0];
-  if (item?.price.lookup_key !== PLUS.lookupKey) throw new Error(`Unknown price ${item?.price.id} on ${sub.id}`);
+  const known = Object.values(PLUS_PRICES).map((p) => p.lookupKey);
+  if (!item?.price.lookup_key || !known.includes(item.price.lookup_key)) throw new Error(`Unknown price ${item?.price.id} on ${sub.id}`);
 
   const { error } = await admin.from("subscriptions").upsert({
     id: sub.id,
