@@ -129,7 +129,17 @@ export async function termOfTheDay(): Promise<Term | null> {
 export type Viewer = {
   authEnabled: boolean;
   user: { id: string; email: string | null } | null;
-  profile: { display_name: string | null; reading_level: Level; current_streak: number; longest_streak: number; last_quiz_date: string | null } | null;
+  profile: {
+    display_name: string | null;
+    reading_level: Level;
+    current_streak: number;
+    longest_streak: number;
+    last_quiz_date: string | null;
+    age_range: string | null;
+    knowledge_level: "beginner" | "intermediate" | "advanced" | null;
+    topics: string[];
+    onboarded_at: string | null;
+  } | null;
   streak: number;
   plus: boolean;
   subscription: { status: string; current_period_end: string | null; cancel_at_period_end: boolean } | null;
@@ -146,7 +156,7 @@ export async function getViewer(): Promise<Viewer> {
   } = await db.auth.getUser();
   if (!user) return anon;
   const [{ data: profile }, { data: subs }] = await Promise.all([
-    db.from("profiles").select("display_name, reading_level, current_streak, longest_streak, last_quiz_date").eq("id", user.id).maybeSingle(),
+    db.from("profiles").select("display_name, reading_level, current_streak, longest_streak, last_quiz_date, age_range, knowledge_level, topics, onboarded_at").eq("id", user.id).maybeSingle(),
     db.from("subscriptions").select("status, current_period_end, cancel_at_period_end").in("status", ACTIVE).limit(1),
   ]);
   const streak = profile ? liveStreak({ current: profile.current_streak, longest: profile.longest_streak, last: profile.last_quiz_date }, feedDate()) : 0;

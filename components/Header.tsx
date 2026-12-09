@@ -6,6 +6,7 @@ const NAV = [
   { href: "/quiz", label: "Daily quiz" },
   { href: "/archive", label: "Archive" },
   { href: "/glossary", label: "Glossary" },
+  { href: "/playground", label: "Playground" },
 ];
 
 export function Header({ email, streak, authEnabled, plus }: { email: string | null; streak: number; authEnabled: boolean; plus: boolean }) {

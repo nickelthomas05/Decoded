@@ -5,6 +5,7 @@ import { feedDate, prettyDate, timeAgo } from "@/lib/dates";
 import { getBriefing, getViewer, latestFeedDate, termOfTheDay } from "@/lib/data";
 import { getGauges } from "@/lib/market";
 import { supabaseConfigured } from "@/lib/supabase/server";
+import { KNOWLEDGE_LABEL, pickForYou } from "@/lib/onboarding";
 
 const TOP_COUNT = 7;
 
@@ -22,6 +23,8 @@ export default async function Home() {
   // The briefing grows through the day: the biggest stories lead, and the rest follow under "More from today".
   const top = stories.slice(0, TOP_COUNT);
   const more = stories.slice(TOP_COUNT);
+  const profile = viewer.profile;
+  const forYou = pickForYou(stories, profile?.topics ?? []);
 
   return (
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
@@ -37,6 +40,32 @@ export default async function Home() {
             </p>
           )}
         </header>
+
+        {viewer.user && !profile?.onboarded_at && (
+          <Link href="/welcome" className="card mb-5 block bg-signal-soft p-4 text-sm hover:border-signal">
+            <strong className="text-ink">Make Decoded yours.</strong> <span className="text-ink-2">Take the one-minute setup quiz and we&apos;ll put the stories you care about first →</span>
+          </Link>
+        )}
+
+        {forYou.length > 0 && (
+          <section className="mb-8">
+            <h2 className="label mb-1">Picked for you</h2>
+            <p className="mb-3 text-sm text-ink-2">
+              From your topics: {profile!.topics.join(", ")}
+              {profile?.knowledge_level && <> · Level: {KNOWLEDGE_LABEL[profile.knowledge_level].name}</>} ·{" "}
+              <Link href="/welcome" className="underline hover:text-signal">
+                change
+              </Link>
+            </p>
+            <ol className="space-y-3">
+              {forYou.map((s) => (
+                <li key={s.id}>
+                  <BriefingItem story={s} n={stories.indexOf(s) + 1} />
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
 
         {stories.length ? (
           <>

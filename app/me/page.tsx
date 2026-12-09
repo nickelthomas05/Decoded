@@ -4,6 +4,7 @@ import { Flame, Sparkles, Trophy } from "lucide-react";
 import { LevelSwitch } from "@/components/LevelSwitch";
 import { prettyDate } from "@/lib/dates";
 import { getLevel, getViewer } from "@/lib/data";
+import { KNOWLEDGE_LABEL } from "@/lib/onboarding";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "../login/actions";
 
@@ -70,6 +71,21 @@ export default async function Me({ searchParams }: { searchParams: Promise<Recor
           <p className="text-sm text-ink-2">longest streak</p>
         </div>
       </div>
+
+      <section className="card p-5">
+        <h2 className="font-serif text-xl font-semibold">Your setup</h2>
+        {viewer.profile?.onboarded_at ? (
+          <p className="mt-1 text-sm text-ink-2">
+            Age {viewer.profile.age_range} · {viewer.profile.knowledge_level ? KNOWLEDGE_LABEL[viewer.profile.knowledge_level].name : "No level yet"}
+            {viewer.profile.topics.length > 0 && <> · Topics: {viewer.profile.topics.join(", ")}</>}
+          </p>
+        ) : (
+          <p className="mt-1 text-sm text-ink-2">You haven&apos;t taken the setup quiz yet.</p>
+        )}
+        <Link href="/welcome" className="btn btn-ghost mt-3">
+          {viewer.profile?.onboarded_at ? "Retake setup quiz" : "Take the setup quiz"}
+        </Link>
+      </section>
 
       <section className="card p-5">
         <h2 className="font-serif text-xl font-semibold">Reading level</h2>
