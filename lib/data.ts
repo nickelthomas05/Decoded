@@ -146,31 +146,36 @@ export type Viewer = {
   } | null;
   streak: number;
   plus: boolean;
+  /** Plus given free (no Stripe subscription). Null when not complimentary. */
+  complimentary: { expires_at: string | null } | null;
   subscription: { status: string; current_period_end: string | null; cancel_at_period_end: boolean } | null;
 };
 
 const ACTIVE = ["active", "trialing", "past_due"];
 
 export async function getViewer(): Promise<Viewer> {
-  const anon: Viewer = { authEnabled: supabaseConfigured(), user: null, profile: null, streak: 0, plus: false, subscription: null };
+  const anon: Viewer = { authEnabled: supabaseConfigured(), user: null, profile: null, streak: 0, plus: false, complimentary: null, subscription: null };
   if (!anon.authEnabled) return anon;
   const db = await createClient();
   const {
     data: { user },
   } = await db.auth.getUser();
   if (!user) return anon;
-  const [{ data: profile }, { data: subs }] = await Promise.all([
+  const [{ data: profile }, { data: subs }, { data: comp }] = await Promise.all([
     db.from("profiles").select("display_name, reading_level, current_streak, longest_streak, last_quiz_date, age_range, knowledge_level, topics, onboarded_at, email_briefing").eq("id", user.id).maybeSingle(),
     db.from("subscriptions").select("status, current_period_end, cancel_at_period_end").in("status", ACTIVE).limit(1),
+    db.from("complimentary_plus").select("expires_at").maybeSingle(),
   ]);
   const streak = profile ? liveStreak({ current: profile.current_streak, longest: profile.longest_streak, last: profile.last_quiz_date }, feedDate()) : 0;
   const subscription = (subs?.[0] as Viewer["subscription"]) ?? null;
+  const complimentary = comp && (!comp.expires_at || new Date(comp.expires_at as string) > new Date()) ? { expires_at: (comp.expires_at as string | null) ?? null } : null;
   return {
     authEnabled: true,
     user: { id: user.id, email: user.email ?? null },
     profile: (profile as Viewer["profile"]) ?? null,
     streak,
-    plus: Boolean(subscription),
+    plus: Boolean(subscription || complimentary),
+    complimentary,
     subscription,
   };
 }

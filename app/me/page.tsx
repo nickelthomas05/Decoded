@@ -42,7 +42,15 @@ export default async function Me({ searchParams }: { searchParams: Promise<Recor
         <h2 className="flex items-center gap-2 font-serif text-xl font-semibold">
           <Sparkles className="size-5 text-signal" /> Membership
         </h2>
-        {viewer.plus && viewer.subscription ? (
+        {viewer.complimentary && !viewer.subscription ? (
+          <p className="mt-1 text-sm text-ink-2">
+            Decoded Plus · complimentary
+            {viewer.complimentary.expires_at
+              ? `, until ${new Date(viewer.complimentary.expires_at).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}`
+              : ", no end date"}
+            . No payment needed.
+          </p>
+        ) : viewer.plus && viewer.subscription ? (
           <>
             <p className="mt-1 text-sm text-ink-2">
               Decoded Plus

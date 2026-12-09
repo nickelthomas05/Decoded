@@ -32,6 +32,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               Market data from Finnhub. Prices may be delayed. ·{" "}
               <Link href="/privacy" className="underline hover:text-ink">
                 Privacy
+              </Link>{" "}
+              ·{" "}
+              <Link href="/terms" className="underline hover:text-ink">
+                Terms
               </Link>
             </p>
           </div>

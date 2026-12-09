@@ -46,7 +46,7 @@ export default async function Pricing({ searchParams }: { searchParams: Promise<
             <Sparkles className="size-3" /> Plus
           </span>
           <p className="font-serif text-2xl font-semibold">{PLUS.name}</p>
-          <PlanPicker status={viewer.plus ? "member" : !viewer.user ? "signed-out" : billing ? "ready" : "unconfigured"} />
+          <PlanPicker status={viewer.subscription ? "member" : viewer.plus ? "complimentary" : !viewer.user ? "signed-out" : billing ? "ready" : "unconfigured"} />
           <Features items={PLUS_FEATURES} />
         </section>
       </div>

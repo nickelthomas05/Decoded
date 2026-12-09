@@ -10,7 +10,8 @@ export async function POST(req: Request) {
   if (!viewer.user) return NextResponse.redirect(`${site}/login?next=/pricing`, 303);
 
   // Existing members manage billing in the Customer Portal instead of opening a second subscription.
-  if (viewer.plus) return NextResponse.redirect(`${site}/api/stripe/portal`, 303);
+  if (viewer.subscription) return NextResponse.redirect(`${site}/api/stripe/portal`, 303);
+  if (viewer.plus) return NextResponse.redirect(`${site}/me`, 303); // complimentary Plus: nothing to buy
 
   // Which step failed is shown on the pricing page (no secrets), so setup problems are easy to spot.
   let step = "customer";

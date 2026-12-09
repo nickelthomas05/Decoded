@@ -1,11 +1,27 @@
 // One-time (safe to re-run) Stripe setup for Decoded Plus: product, monthly + yearly prices, Customer Portal config.
-// Usage: npm run stripe:setup
+// Usage: npm run stripe:setup        (test mode, reads .env.local)
+//        npm run stripe:setup:live   (live mode, reads .env.stripe-live.local; also creates the production webhook)
+import { appendFileSync, readFileSync } from "node:fs";
 import Stripe from "stripe";
 import { PLUS, PLUS_FEATURES, PLUS_PRICES } from "../lib/plans";
 
 const key = process.env.FNT_STRIPE_SECRET_KEY || process.env.STRIPE_SECRET_KEY;
 if (!key) throw new Error("Set STRIPE_SECRET_KEY in .env.local first");
-if (/^(sk|rk)_live/.test(key)) throw new Error("Refusing to run setup against a live-mode key");
+const LIVE = process.argv.includes("--live");
+const isLiveKey = /^(sk|rk)_live/.test(key);
+if (isLiveKey && !LIVE) throw new Error("That's a live key. Use npm run stripe:setup:live for live mode.");
+if (LIVE && !isLiveKey) throw new Error("--live needs a live secret key (sk_live_...) in .env.stripe-live.local");
+const SITE = "https://decoded-phi.vercel.app";
+const LIVE_FILE = ".env.stripe-live.local";
+const WEBHOOK_EVENTS: Stripe.WebhookEndpointCreateParams.EnabledEvent[] = [
+  "checkout.session.completed",
+  "checkout.session.async_payment_succeeded",
+  "customer.subscription.created",
+  "customer.subscription.updated",
+  "customer.subscription.deleted",
+  "invoice.paid",
+  "invoice.payment_failed",
+];
 const stripe = new Stripe(key);
 
 /** Makes sure the Plus product and both prices exist. Returns the product and price ids. */
@@ -60,7 +76,7 @@ async function ensurePortal(plus: { product: string; prices: string[] }) {
     return ours.id;
   }
   const created = await stripe.billingPortal.configurations.create({
-    business_profile: { headline: "Manage your Decoded Plus membership" },
+    business_profile: { headline: "Manage your Decoded Plus membership", privacy_policy_url: `${SITE}/privacy`, terms_of_service_url: `${SITE}/terms` },
     features,
     metadata: { app: "decoded" },
   });
@@ -68,10 +84,32 @@ async function ensurePortal(plus: { product: string; prices: string[] }) {
   return created.id;
 }
 
+/** Live only: the production webhook. Its signing secret is saved to the local file, never printed. */
+async function ensureWebhook() {
+  const url = `${SITE}/api/stripe/webhook`;
+  const existing = (await stripe.webhookEndpoints.list({ limit: 100 })).data.find((w) => w.url === url);
+  if (existing) {
+    await stripe.webhookEndpoints.update(existing.id, { enabled_events: WEBHOOK_EVENTS });
+    const saved = readFileSync(LIVE_FILE, "utf8").includes("STRIPE_WEBHOOK_SECRET=");
+    console.log(`✓ Webhook ${existing.id} already exists${saved ? "" : " (its secret isn't in your file: delete the webhook in Stripe, then run this again)"}`);
+    return;
+  }
+  const created = await stripe.webhookEndpoints.create({ url, enabled_events: WEBHOOK_EVENTS, description: "Decoded production" });
+  appendFileSync(LIVE_FILE, `\nSTRIPE_WEBHOOK_SECRET=${created.secret}\n`);
+  console.log(`+ Webhook ${created.id} created for ${url}; its secret was saved to ${LIVE_FILE}`);
+}
+
 async function main() {
+  console.log(LIVE ? "LIVE mode: creating real products in your Stripe account.\n" : "Test mode.\n");
   const plus = await ensurePrices();
   const portalId = await ensurePortal(plus);
-  console.log(`\nAdd to .env.local: STRIPE_PORTAL_CONFIGURATION_ID=${portalId}`);
+  if (LIVE) {
+    await ensureWebhook();
+    if (!readFileSync(LIVE_FILE, "utf8").includes("STRIPE_PORTAL_CONFIGURATION_ID=")) appendFileSync(LIVE_FILE, `STRIPE_PORTAL_CONFIGURATION_ID=${portalId}\n`);
+    console.log(`\nDone. ${LIVE_FILE} now holds the three values Vercel needs.`);
+  } else {
+    console.log(`\nAdd to .env.local: STRIPE_PORTAL_CONFIGURATION_ID=${portalId}`);
+  }
 }
 
 main().catch((err) => {

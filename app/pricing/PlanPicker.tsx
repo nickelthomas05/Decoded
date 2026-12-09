@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { formatPrice, PLUS_PRICES, yearlySavings, type Billing } from "@/lib/plans";
 
-type Status = "member" | "signed-out" | "ready" | "unconfigured";
+type Status = "member" | "complimentary" | "signed-out" | "ready" | "unconfigured";
 
 /** Monthly/yearly switch, the price, and the button that starts checkout for the chosen plan. */
 export function PlanPicker({ status }: { status: Status }) {
@@ -42,13 +42,18 @@ export function PlanPicker({ status }: { status: Status }) {
 
       <Action status={status} billing={billing} />
       <p className="mt-3 text-center text-xs text-muted">
-        Cancel any time. You keep Plus until the end of the {billing === "yearly" ? "year" : "month"} you paid for.
+        Renews automatically. Cancel any time and keep Plus until the end of the {billing === "yearly" ? "year" : "month"} you paid for. See our{" "}
+        <Link href="/terms" className="underline hover:text-ink">
+          Terms
+        </Link>
+        .
       </p>
     </>
   );
 }
 
 function Action({ status, billing }: { status: Status; billing: Billing }) {
+  if (status === "complimentary") return <p className="card mt-6 bg-signal-soft p-4 text-sm font-semibold">You have complimentary Plus. Everything is unlocked, no payment needed.</p>;
   if (status === "member")
     return (
       <form action="/api/stripe/portal" method="post" className="mt-6">
