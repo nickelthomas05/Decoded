@@ -183,44 +183,40 @@ export async function checkAnswer(id: string, chosen: number): Promise<CheckResu
   const parsed = Check.safeParse({ id, chosen });
   if (!parsed.success) return { ok: false, error: "That answer didn't look right. Please try again." };
 
+  // One database round trip: checks it's today's question, locks in the first answer, and returns the story's terms.
   const db = await createClient();
-  const {
-    data: { user },
-  } = await db.auth.getUser();
-  if (!user) return { ok: false, error: "Sign in to answer and build your streak.", signIn: true };
+  const { data, error } = await db.rpc("check_daily_answer", { qid: parsed.data.id, pick: parsed.data.chosen });
+  type Res = {
+    error?: "signin" | "bad" | "stale";
+    chosen: number;
+    answer_index: number;
+    explanation: string;
+    fresh: boolean;
+    question: string;
+    options: string[];
+    terms: (Term & { proven: boolean })[];
+  };
+  const r = data as Res | null;
+  if (error || !r) return { ok: false, error: "Couldn't check that answer. Please try again." };
+  if (r.error === "signin") return { ok: false, error: "Sign in to answer and build your streak.", signIn: true };
+  if (r.error === "stale") return { ok: false, error: "That question isn't part of today's quiz anymore. Reload to get the latest." };
+  if (r.error) return { ok: false, error: "That answer didn't look right. Please try again." };
 
-  const admin = createAdminClient();
-  const date = await latestFeedDate();
-  if (!admin || !date) return { ok: false, error: "There's no quiz available right now." };
-
-  const { data: q } = await admin
-    .from("quiz_questions")
-    .select(`${GRADE_COLUMNS}, stories!inner(feed_date, ${STORY_TERMS})`)
-    .eq("id", parsed.data.id)
-    .maybeSingle();
-  type Row = Gradable & { position: number; explanation: string; stories: { feed_date: string; story_terms?: { terms: Term | null }[] } };
-  const row = q as unknown as Row | null;
-  if (!row || row.position !== 0 || row.stories.feed_date !== date) return { ok: false, error: "That question isn't part of today's quiz anymore. Reload to get the latest." };
-
-  // Already finished today's quiz? Show the answer they gave then.
-  const { data: attempt } = await admin.from("quiz_attempts").select("answers").eq("user_id", user.id).eq("feed_date", date).maybeSingle();
-  const finished = (attempt?.answers as Record<string, number> | undefined)?.[row.id];
-
-  const { data: existing } = await admin.from("quiz_responses").select("chosen").eq("user_id", user.id).eq("question_id", row.id).maybeSingle();
-  let locked = (existing?.chosen as number | undefined) ?? finished;
+  const correct = r.chosen === r.answer_index;
   let learned: string[] = [];
-  if (locked === undefined) {
-    const correct = parsed.data.chosen === row.answer_index;
-    await admin
-      .from("quiz_responses")
-      .upsert({ user_id: user.id, question_id: row.id, feed_date: date, chosen: parsed.data.chosen, correct }, { onConflict: "user_id,question_id", ignoreDuplicates: true });
-    // Read it back in case two taps raced: whichever landed first is the locked answer.
-    const { data: saved } = await admin.from("quiz_responses").select("chosen").eq("user_id", user.id).eq("question_id", row.id).single();
-    locked = (saved?.chosen as number | undefined) ?? parsed.data.chosen;
-    const result = { id: row.id, chosen: locked, answer_index: row.answer_index, correct: locked === row.answer_index, explanation: row.explanation };
-    learned = await recordLearned(user.id, [{ ...row, terms: termsOf(row.stories) }], [result]);
+  if (r.fresh && correct) {
+    const tested = termsTestedBy(r.question, r.options[r.answer_index] ?? "", r.terms).filter((t) => !r.terms.find((x) => x.slug === t.slug)?.proven);
+    const admin = createAdminClient();
+    const user = tested.length && admin ? (await db.auth.getUser()).data.user : null;
+    if (tested.length && admin && user) {
+      await admin.from("learned_terms").upsert(
+        tested.map((t) => ({ user_id: user.id, term_slug: t.slug, source: "quiz", learned_at: new Date().toISOString() })),
+        { onConflict: "user_id,term_slug" },
+      );
+      learned = tested.map((t) => t.term);
+    }
   }
-  return { ok: true, chosen: locked, answer_index: row.answer_index, correct: locked === row.answer_index, explanation: row.explanation, learned };
+  return { ok: true, chosen: r.chosen, answer_index: r.answer_index, correct, explanation: r.explanation, learned };
 }
 
 /** Instant check for the weekly recap (Plus). Practice only: nothing is locked and the streak is untouched. */

@@ -37,6 +37,7 @@ export function QuizClient({
   const [finalStreak, setFinalStreak] = useState(streak);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  const [picking, setPicking] = useState<number | null>(null);
 
   if (result) return <Results questions={questions} result={{ ...result, learned: [...learned, ...(result.learned ?? [])] }} streak={finalStreak} />;
 
@@ -45,14 +46,17 @@ export function QuizClient({
   const last = step === questions.length - 1;
   const allDone = questions.every((x) => checked[x.id]);
 
-  const pick = (i: number) =>
+  const pick = (i: number) => {
+    setPicking(i); // highlight the tap right away, before the server answers
     start(async () => {
       setError(null);
       const r = await check(q.id, i);
+      setPicking(null);
       if (!r.ok) return setError(r.error);
       setChecked((c) => ({ ...c, [q.id]: { chosen: r.chosen, answer_index: r.answer_index, correct: r.correct, explanation: r.explanation } }));
       if (r.learned.length) setLearned((l) => [...l, ...r.learned]);
     });
+  };
 
   const submit = () =>
     start(async () => {
@@ -76,7 +80,7 @@ export function QuizClient({
           Question {step + 1} of {questions.length} · from “{q.story.headline}”
         </p>
         <h2 className="mt-2 font-serif text-2xl font-semibold leading-snug">{q.question}</h2>
-        <Choices options={q.options} checked={done} pending={pending} onPick={pick} />
+        <Choices options={q.options} checked={done} pending={pending} picking={picking} onPick={pick} />
         {done && <Feedback checked={done} learned={learned} />}
         {error && <p className="mt-4 text-sm text-down">{error}</p>}
         <div className="mt-6 flex justify-between gap-3">
@@ -99,13 +103,24 @@ export function QuizClient({
 }
 
 /** The four answer buttons. Before checking they're pickable; after, they show right and wrong. */
-export function Choices({ options, checked, pending, onPick }: { options: string[]; checked?: Checked; pending: boolean; onPick: (i: number) => void }) {
+export function Choices({ options, checked, pending, picking = null, onPick }: { options: string[]; checked?: Checked; pending: boolean; picking?: number | null; onPick: (i: number) => void }) {
   return (
     <div className="mt-5 space-y-2.5" role="radiogroup">
       {options.map((opt, i) => {
         const right = checked && i === checked.answer_index;
         const wrongPick = checked && i === checked.chosen && !checked.correct;
-        const tone = right ? "border-up bg-signal-soft" : wrongPick ? "border-down bg-chip" : checked ? "border-line opacity-60" : "border-line hover:bg-chip";
+        const tapped = !checked && picking === i;
+        const tone = right
+          ? "border-up bg-signal-soft"
+          : wrongPick
+            ? "border-down bg-chip"
+            : checked
+              ? "border-line opacity-60"
+              : tapped
+                ? "border-ink bg-chip ring-2 ring-ink/20"
+                : picking !== null && !checked
+                  ? "border-line opacity-60"
+                  : "border-line hover:bg-chip";
         return (
           <button
             key={i}
@@ -114,7 +129,7 @@ export function Choices({ options, checked, pending, onPick }: { options: string
             aria-checked={checked?.chosen === i}
             disabled={!!checked || pending}
             onClick={() => onPick(i)}
-            className={`flex w-full items-start gap-3 rounded-xl border px-4 py-3 text-left transition disabled:cursor-default ${tone} ${pending && !checked ? "animate-pulse" : ""}`}
+            className={`flex w-full items-start gap-3 rounded-xl border px-4 py-3 text-left transition disabled:cursor-default ${tone} ${tapped ? "animate-pulse" : ""}`}
           >
             <span
               className={`mt-0.5 grid size-6 shrink-0 place-items-center rounded-full border text-xs font-bold ${

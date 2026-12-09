@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, ExternalLink, Lock } from "lucide-react";
 import { LevelSwitch } from "@/components/LevelSwitch";
 import { ListenButton } from "@/components/ListenButton";
+import { readableSourceUrl } from "@/lib/source-link";
 import { PlusPrompt } from "@/components/PlusPrompt";
 import { BigDealMeter } from "@/components/StoryBits";
 import { TermText } from "@/components/TermText";
@@ -129,7 +130,7 @@ export default async function StoryPage({ params }: { params: Promise<{ id: stri
       )}
 
       <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-        <a href={story.source_url} target="_blank" rel="noopener noreferrer" className="btn btn-ghost">
+        <a href={readableSourceUrl(story)} target="_blank" rel="noopener noreferrer" className="btn btn-ghost">
           Read the original at {story.source} <ExternalLink className="size-4" />
         </a>
         <Link href="/quiz" className="btn btn-primary">

@@ -37,39 +37,51 @@ export function MarketStrip({ initial }: { initial: Gauge[] }) {
   return (
     <div className="border-b border-line bg-paper">
       <div className="mx-auto flex max-w-6xl items-center gap-2 px-4 py-2 text-sm sm:px-6">
-        <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-2 overflow-x-auto">
+        <div className="flex min-w-0 flex-1 items-center gap-2">
           {gauges.length > 0 && (
             <span className="flex shrink-0 items-center gap-1.5 pr-1 text-xs font-semibold uppercase tracking-wide text-muted">
               <span className="relative flex size-2">
                 <span className="absolute inline-flex size-full animate-ping rounded-full bg-signal opacity-60" />
                 <span className="relative inline-flex size-2 rounded-full bg-signal" />
               </span>
-              Live
+              <span className="sr-only sm:not-sr-only">Live</span>
             </span>
           )}
-          {mood && <span className="chip shrink-0">Mood: {mood.title}</span>}
-          {gauges.map((g) => {
-            const up = g.changePct >= 0;
-            return (
-              <div key={g.symbol} className="shrink-0">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setOpen(open === g.symbol ? null : g.symbol);
-                    setSearching(false);
-                  }}
-                  aria-expanded={open === g.symbol}
-                  className="flex items-center gap-2 rounded-full px-2.5 py-1 hover:bg-chip"
-                >
-                  <span className="font-medium">{g.label}</span>
-                  <span className={`font-semibold tabular-nums ${up ? "text-up" : "text-down"}`}>
-                    {up ? "▲" : "▼"} {Math.abs(g.changePct).toFixed(2)}%
-                  </span>
-                  <HelpCircle className="size-3.5 text-muted" aria-label="What is this?" />
-                </button>
+          {mood && <span className="chip hidden shrink-0 sm:inline-flex">Mood: {mood.title}</span>}
+          {gauges.length > 0 && (
+            <div className="ticker-window min-w-0 flex-1">
+              {/* Two copies side by side, slid left by one copy's width, so the loop never shows a gap. */}
+              <div className={`ticker-track ${open ? "is-paused" : ""}`} style={{ animationDuration: `${Math.max(20, gauges.length * 6)}s` }}>
+                {[0, 1].map((copy) => (
+                  <div key={copy} className="flex shrink-0 items-center gap-1 pr-1 sm:gap-2 sm:pr-2" aria-hidden={copy === 1 || undefined}>
+                    {mood && <span className="chip shrink-0 sm:hidden">{mood.title}</span>}
+                    {gauges.map((g) => {
+                      const up = g.changePct >= 0;
+                      return (
+                        <button
+                          key={g.symbol}
+                          type="button"
+                          tabIndex={copy === 1 ? -1 : undefined}
+                          onClick={() => {
+                            setOpen(open === g.symbol ? null : g.symbol);
+                            setSearching(false);
+                          }}
+                          aria-expanded={copy === 0 ? open === g.symbol : undefined}
+                          className={`flex shrink-0 items-center gap-1.5 rounded-full px-2 py-1 hover:bg-chip sm:gap-2 sm:px-2.5 ${open === g.symbol ? "bg-chip" : ""}`}
+                        >
+                          <span className="font-medium">{g.label}</span>
+                          <span className={`font-semibold tabular-nums ${up ? "text-up" : "text-down"}`}>
+                            {up ? "▲" : "▼"} {Math.abs(g.changePct).toFixed(2)}%
+                          </span>
+                          <HelpCircle className="hidden size-3.5 text-muted sm:block" aria-label="What is this?" />
+                        </button>
+                      );
+                    })}
+                  </div>
+                ))}
               </div>
-            );
-          })}
+            </div>
+          )}
         </div>
         <button
           type="button"

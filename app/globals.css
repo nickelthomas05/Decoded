@@ -138,3 +138,28 @@ body {
 .listen-range:focus-visible {
   box-shadow: 0 0 0 3px var(--signal-soft);
 }
+
+/* Market strip: tickers glide right to left. Pauses on hover, keyboard focus, or while a note is open. */
+.ticker-window {
+  overflow: hidden;
+  mask-image: linear-gradient(to right, transparent, #000 24px, #000 calc(100% - 24px), transparent);
+}
+.ticker-track {
+  display: flex;
+  width: max-content;
+  animation: ticker-slide 30s linear infinite;
+}
+.ticker-window:hover .ticker-track,
+.ticker-window:focus-within .ticker-track,
+.ticker-track.is-paused {
+  animation-play-state: paused;
+}
+@keyframes ticker-slide {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ticker-window { overflow-x: auto; scrollbar-width: none; }
+  .ticker-track { animation: none; }
+  .ticker-track > [aria-hidden] { display: none; }
+}
