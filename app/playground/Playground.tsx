@@ -18,18 +18,18 @@ export function Playground() {
   const [tool, setTool] = useState<ToolId>("grow");
   return (
     <div className="mt-6">
-      <div role="tablist" aria-label="Calculators" className="no-scrollbar -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
+      <div role="tablist" aria-label="Calculators" className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         {TOOLS.map((t) => (
           <button
             key={t.id}
             role="tab"
             aria-selected={tool === t.id}
             onClick={() => setTool(t.id)}
-            className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-4 py-2 text-sm font-semibold transition ${
+            className={`inline-flex min-w-0 items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-semibold transition ${
               tool === t.id ? "border-ink bg-ink text-paper" : "border-line bg-card text-ink-2 hover:bg-chip"
             }`}
           >
-            <t.icon className="size-4" /> {t.label}
+            <t.icon className="size-4 shrink-0" /> <span className="truncate">{t.label}</span>
           </button>
         ))}
       </div>
